@@ -1,10 +1,21 @@
+import { workspace } from "./workspace.js";
+import { template, classic } from "./templates.js";
 import * as T from "three";
 import { buildWorld } from "./world.js";
 import { controls } from "./camera.js";
 import { fresh, decode } from "./project.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("screen"),
-  message = (t) => ($("message").textContent = t);
+  message = (t) => {
+    $("message").textContent = t;
+    $("log").textContent = (
+      new Date().toLocaleTimeString() +
+      " " +
+      t +
+      "\n" +
+      $("log").textContent
+    ).slice(0, 8000);
+  };
 $("version").textContent = __VERSION__.split("-")[0];
 const renderer = new T.WebGLRenderer({
   canvas,
@@ -16,9 +27,23 @@ const nav = controls(canvas),
   ray = new T.Raycaster(),
   past = [],
   future = [];
-let p = fresh(),
+let p = template("Silvermere"),
   world,
   scale = 1;
+const ui = workspace({
+  get p() {
+    return p;
+  },
+  get world() {
+    return world;
+  },
+  nav,
+  canvas,
+  load,
+  hit,
+  message,
+  checkpoint,
+});
 const fields = [
   "quality",
   "seed",
@@ -37,9 +62,11 @@ function sync() {
   $("redo").disabled = !future.length;
 }
 function rebuild() {
+  ui.detach();
   ring.removeFromParent();
   world?.dispose();
   world = buildWorld(renderer, p);
+  ui.refresh();
   scale =
     p.quality === "Eco"
       ? 0.74
@@ -49,8 +76,13 @@ function rebuild() {
   sync();
 }
 function checkpoint() {
+  ui.schedule();
   past.push(JSON.stringify(p));
-  if (past.length > 48) past.shift();
+  while (
+    past.length > 1 &&
+    (past.length > 48 || past.reduce((n, t) => n + t.length, 0) > 48000000)
+  )
+    past.shift();
   future.length = 0;
   sync();
 }
@@ -58,6 +90,7 @@ function history(from, to) {
   if (!from.length) return;
   to.push(JSON.stringify(p));
   p = JSON.parse(from.pop());
+  ui.schedule();
   rebuild();
 }
 $("undo").onclick = () => history(past, future);
@@ -70,7 +103,7 @@ for (const k of fields)
         : k === "quality"
           ? $(k).value
           : Number($(k).value);
-    if (!Number.isFinite(v)) return;
+    if (typeof v === "number" && !Number.isFinite(v)) return;
     checkpoint();
     p[k] = v;
     if (["resolution", "seed", "quality"].includes(k)) rebuild();
@@ -85,10 +118,10 @@ function load(data) {
   rebuild();
   $("home").click();
 }
-$("new").onclick = () => load(fresh());
+
 $("home").onclick = () => {
   $("view").value = "Perspective";
-  nav.reset();
+  nav.reset(p.eye, p.aim);
   canvas.focus();
 };
 $("view").onchange = () => {
@@ -102,7 +135,8 @@ $("full").onclick = () =>
 $("open").onclick = () => $("file").click();
 $("file").onchange = async (e) => {
   try {
-    load(decode(await e.target.files[0].text()));
+    const data = await e.target.files[0].text();
+    load(data.startsWith("PIXEL_SCENE") ? classic(data) : decode(data));
     message("Opened " + p.name);
   } catch (err) {
     message(err.message);
@@ -122,10 +156,10 @@ window.addEventListener("keydown", (e) => {
   if (
     e.ctrlKey &&
     ["KeyZ", "KeyY", "KeyS"].includes(e.code) &&
-    !e.target.matches("input,textarea")
+    !e.target.matches?.("input,textarea")
   ) {
     e.preventDefault();
-    $({ KeyZ: "undo", KeyY: "redo", KeyS: "save" }[e.code]).click();
+    $({ KeyZ: "undo", KeyY: "redo", KeyS: "local" }[e.code]).click();
   }
 });
 function hit(e, targets) {
@@ -190,6 +224,7 @@ canvas.addEventListener("pointermove", (e) => {
 });
 canvas.addEventListener("lostpointercapture", () => {
   if (stroke) {
+    ui.schedule();
     world.scatter();
     stroke = null;
     message("Terrain updated");
@@ -209,6 +244,7 @@ function frame(now) {
     h = Math.max(1, Math.round(canvas.clientHeight * scale));
   if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
   nav.tick(dt, p);
+  ui.tick();
   world.update(dt);
   renderer.render(world.scene, nav.camera);
   if (p.cycle) $("hour").value = p.hour;

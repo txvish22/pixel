@@ -13,6 +13,7 @@ export function fresh() {
     quality: "Balanced",
     edits: [],
     objects: [],
+    assets: {},
   };
 }
 export function decode(text) {
@@ -36,5 +37,31 @@ export function decode(text) {
       e.r < 1
     )
       throw Error("Invalid brush");
+  p.assets ??= {};
+  const ids = new Map();
+  for (const e of p.objects) {
+    if (
+      typeof e.id !== "string" ||
+      ids.has(e.id) ||
+      typeof e.name !== "string" ||
+      typeof e.kind !== "string" ||
+      ![e.pos, e.rot, e.scale].every(
+        (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite),
+      )
+    )
+      throw Error("Invalid scene object");
+    ids.set(e.id, e.parent);
+    if (e.kind === "Model" && !p.assets[e.asset]?.data?.startsWith("data:"))
+      throw Error("Missing model");
+  }
+  for (let id of ids.keys()) {
+    let seen = new Set();
+    while (id != null) {
+      if (seen.has(id) || !ids.has(id) || seen.size > 100)
+        throw Error("Invalid hierarchy");
+      seen.add(id);
+      id = ids.get(id);
+    }
+  }
   return p;
 }

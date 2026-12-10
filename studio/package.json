@@ -1,7 +1,7 @@
 {
   "name": "pixel-studio",
   "productName": "Pixel",
-  "version": "0.3.0-preview",
+  "version": "0.4.0-preview",
   "private": true,
   "type": "module",
   "main": "main.cjs",

@@ -26,3 +26,81 @@ test("seeded terrain and brush replay", () => {
   assert.equal(terrain(decode(JSON.stringify(p))).height(0, 0), 12);
   assert.throws(() => decode("{}"));
 });
+import { templates, template, classic } from "../src/templates.js";
+import { kinds, generate } from "../src/models.js";
+import { parseModel } from "../src/assets.js";
+test("project templates round trip and all props have geometry", () => {
+  for (const title of templates) {
+    const p = template(title);
+    assert.deepEqual(decode(JSON.stringify(p)), p);
+  }
+  for (const k of kinds) {
+    const o = generate(k);
+    assert.ok(o.children.length, k);
+    o.traverse((n) => {
+      if (n.geometry)
+        assert.ok(n.geometry.attributes.position.array.every(Number.isFinite));
+    });
+  }
+});
+test("legacy migration and bad parents", () => {
+  const p = classic("PIXEL_SCENE 1\n1973 1\n4 0 1 0 10 1");
+  assert.equal(p.objects[0].kind, "Relic");
+  p.objects[0].parent = p.objects[0].id;
+  assert.throws(() => decode(JSON.stringify(p)));
+});
+test("embedded OBJ", async () => {
+  const model = await parseModel({
+    name: "sample.obj",
+    data:
+      "data:text/plain;base64," + btoa("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3"),
+  });
+  assert.equal(model.children[0].geometry.attributes.position.count, 3);
+});
+test("glTF with an embedded buffer and binary GLB", async () => {
+  const buffer = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+  const doc = {
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [
+      {
+        bufferView: 0,
+        componentType: 5126,
+        count: 3,
+        type: "VEC3",
+        min: [0, 0, 0],
+        max: [1, 1, 0],
+      },
+    ],
+    bufferViews: [{ buffer: 0, byteLength: 36 }],
+    buffers: [{ byteLength: 36 }],
+  };
+  const binary = Buffer.from(buffer.buffer);
+  const json = Buffer.from(
+    JSON.stringify(doc) +
+      " ".repeat((4 - (JSON.stringify(doc).length % 4)) % 4),
+  );
+  const length = 28 + json.length + 36;
+  const glb = Buffer.concat([
+    Buffer.from(
+      new Uint32Array([0x46546c67, 2, length, json.length, 0x4e4f534a]).buffer,
+    ),
+    json,
+    Buffer.from(new Uint32Array([36, 0x004e4942]).buffer),
+    binary,
+  ]);
+  doc.buffers[0].uri =
+    "data:application/octet-stream;base64," + binary.toString("base64");
+  globalThis.ProgressEvent ??= class {};
+  globalThis.self ??= globalThis;
+  for (const data of [glb, Buffer.from(JSON.stringify(doc))]) {
+    const model = await parseModel({
+      name: "sample.gltf",
+      data: "data:application/octet-stream;base64," + data.toString("base64"),
+    });
+    assert.equal(model.children[0].geometry.attributes.position.count, 3);
+  }
+});

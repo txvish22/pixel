@@ -1,23 +1,28 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src data: blob:; worker-src blob:"><title>Pixel Studio</title><style>/*style*/</style></head>
 <body>
 <header><svg width="25" height="25" viewBox="0 0 32 32"><path fill="#c2f478" d="M1 1h30v30H1z"/><path fill="#151719" fill-rule="evenodd" d="M8 7h14v2h3v8h-3v2H13v7H8zM13 11v4h7v-4z"/></svg><strong>PIXEL</strong><span id="version"></span><i></i>
-<button id="new">New</button><button id="open">Open</button><button id="save">Save as</button><input type="file" id="file" hidden>
+<button id="new">New</button><button id="open">Open</button><button id="local">Save</button><button id="save">Save as</button><input type="file" id="file" hidden>
 <i></i><button id="undo" title="Ctrl Z">Undo</button><button id="redo" title="Ctrl Y">Redo</button><div class="spacer"></div><span id="title"></span><div class="spacer"></div>
-<button id="full">Fullscreen</button></header>
-<main>
+<button id="commands" title="Ctrl K">Commands</button><button id="dock">Panels</button><button id="full">Fullscreen</button></header>
+<dialog id="launcher"><form method="dialog"><button style="float:right">Close</button></form><h2>Pixel Studio</h2><p>New from template</p><div id="templates"></div><p>Saved projects & recovery</p><div id="recent"></div></dialog>
+<dialog id="palette"><input id="query" placeholder="Find a command"><div id="results"></div></dialog>
+<main><aside id="left"><div class="row bar"><strong>Scene</strong><div class="spacer"></div><button id="group">Group</button><button id="ungroup">Ungroup</button></div>
+<div id="tree"></div>
+<div class="row bar"><strong>Assets</strong><div class="spacer"></div><button id="import">Import model</button></div><input id="model" type="file" accept=".glb,.gltf,.obj" hidden>
+<input id="search" placeholder="Search assets"><div id="assets"></div></aside><div class="split" data-for="left"></div>
 <section id="viewport">
 <canvas id="screen" tabindex="0"></canvas>
 <nav><select id="view" aria-label="View"><option>Perspective</option><option>Top</option><option>Front</option><option>Rear</option><option>Side</option></select><button id="home">Reset view</button><i></i><select id="quality" aria-label="Quality"><option>Eco</option><option>Balanced</option><option>Ultra</option></select></nav>
-<div id="stats"></div><div id="hint">RMB look · Alt + RMB orbit · MMB pan · WASD fly · Q / E altitude</div>
+<div id="tools"><button id="translate" class="active">Move</button><button id="rotate">Rotate</button><button id="scale">Scale</button><button id="snap" title="1 unit / 15° / 0.1 scale">Snap</button><button id="focus">Focus</button></div><div id="stats"></div><div id="hint">RMB look · Alt + RMB orbit · MMB pan · WASD fly · Q / E altitude</div>
 <div id="splash">PIXEL <small>Loading world</small></div></section>
-<aside id="right">
+<div class="split" data-for="right"></div><aside id="right"><div class="row bar"><strong>Inspector</strong></div><div id="inspector"></div>
 <details open id="environment"><summary>Environment</summary>
 <label>Time of day<input id="hour" type="range" min="0" max="24" step=".05"></label>
 <label>Day cycle<input id="cycle" type="checkbox"></label>
 <label>Exposure<input id="exposure" type="range" min=".2" max="2" step=".01"></label>
 <label>Haze<input id="fog" type="range" min="0" max=".04" step=".001"></label>
 </details>
-<details id="land" open><summary>Landscape</summary>
+<details id="land"><summary>Landscape</summary>
 <label>Seed<input id="seed" type="number" min="0" max="999999999"></label>
 <label>Resolution<select id="resolution"><option>160</option><option>320</option><option>480</option></select></label>
 <label>Brush<select id="mode"><option>Off</option><option>Raise</option><option>Lower</option><option>Smooth</option><option>Flatten</option><option>Paint</option></select></label>
@@ -29,5 +34,5 @@
 <label>Fly speed<input id="speed" type="range" min="1" max="60"></label>
 <label>Lens FOV<input id="fov" type="range" min="28" max="100"></label>
 </details></aside></main>
-<footer><b></b><span id="message">Ready</span><div class="spacer"></div><span>WebGL 2</span></footer>
+<div id="context" hidden></div><dialog id="console"><form method="dialog"><button>Close</button></form><pre id="log"></pre></dialog><footer><button id="consoleBtn">Console</button><b></b><span id="message">Ready</span><div class="spacer"></div><span>WebGL 2</span></footer>
 <script>/*app*/</script></body></html>

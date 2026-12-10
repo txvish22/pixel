@@ -20,18 +20,16 @@ export function controls(canvas) {
   function view(name) {
     if (name === "Perspective") return reset();
     camera = new T.OrthographicCamera(-30, 30, 30, -30, 0.05, 900);
-    camera.position
-      .copy(pivot)
-      .add(
-        new T.Vector3(
-          ...{
-            Top: [0, 180, 0.001],
-            Rear: [0, 0, -180],
-            Side: [180, 0, 0],
-            Front: [0, 0, 180],
-          }[name],
-        ),
-      );
+    camera.position.copy(pivot).add(
+      new T.Vector3(
+        ...{
+          Top: [0, 180, 0.001],
+          Rear: [0, 0, -180],
+          Side: [180, 0, 0],
+          Front: [0, 0, 180],
+        }[name],
+      ),
+    );
     camera.lookAt(pivot);
   }
   canvas.oncontextmenu = (e) => e.preventDefault();
