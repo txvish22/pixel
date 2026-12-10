@@ -1,0 +1,19 @@
+{
+  "name": "pixel-studio",
+  "productName": "Pixel",
+  "version": "0.3.0-preview",
+  "private": true,
+  "type": "module",
+  "main": "main.cjs",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node build.mjs",
+    "windows": "electron-packager dist Pixel --platform=win32 --arch=x64 --electron-version=45.7.0 --out=out --overwrite --icon=dist/pixel.ico --no-prune"
+  },
+  "devDependencies": {
+    "three": "0.187.0",
+    "esbuild": "0.27.4",
+    "@electron/packager": "20.3.1",
+    "prettier": "3.8.1"
+  }
+}

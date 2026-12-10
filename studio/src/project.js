@@ -1,0 +1,40 @@
+export function fresh() {
+  return {
+    format: 1,
+    name: "Silvermere",
+    seed: 1973,
+    resolution: 320,
+    hour: 15.8,
+    cycle: false,
+    exposure: 1.03,
+    fog: 0.008,
+    speed: 12,
+    fov: 57,
+    quality: "Balanced",
+    edits: [],
+    objects: [],
+  };
+}
+export function decode(text) {
+  const p = JSON.parse(text);
+  if (
+    p?.format !== 1 ||
+    typeof p.name !== "string" ||
+    ![160, 320, 480].includes(p.resolution) ||
+    !["Balanced", "Ultra", "Eco"].includes(p.quality) ||
+    !Array.isArray(p.objects) ||
+    !Array.isArray(p.edits) ||
+    p.edits.length > 5000
+  )
+    throw Error("Unsupported Pixel project");
+  for (const k of ["seed", "hour", "exposure", "fog", "speed", "fov"])
+    if (!Number.isFinite(p[k])) throw Error("Invalid " + k);
+  for (const e of p.edits)
+    if (
+      ![e.x, e.z, e.r, e.power, e.target].every(Number.isFinite) ||
+      e.r > 32 ||
+      e.r < 1
+    )
+      throw Error("Invalid brush");
+  return p;
+}

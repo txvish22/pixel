@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src data: blob:; worker-src blob:"><title>Pixel Studio</title><style>/*style*/</style></head>
+<body>
+<header><svg width="25" height="25" viewBox="0 0 32 32"><path fill="#c2f478" d="M1 1h30v30H1z"/><path fill="#151719" fill-rule="evenodd" d="M8 7h14v2h3v8h-3v2H13v7H8zM13 11v4h7v-4z"/></svg><strong>PIXEL</strong><span id="version"></span><i></i>
+<button id="new">New</button><button id="open">Open</button><button id="save">Save as</button><input type="file" id="file" hidden>
+<i></i><button id="undo" title="Ctrl Z">Undo</button><button id="redo" title="Ctrl Y">Redo</button><div class="spacer"></div><span id="title"></span><div class="spacer"></div>
+<button id="full">Fullscreen</button></header>
+<main>
+<section id="viewport">
+<canvas id="screen" tabindex="0"></canvas>
+<nav><select id="view" aria-label="View"><option>Perspective</option><option>Top</option><option>Front</option><option>Rear</option><option>Side</option></select><button id="home">Reset view</button><i></i><select id="quality" aria-label="Quality"><option>Eco</option><option>Balanced</option><option>Ultra</option></select></nav>
+<div id="stats"></div><div id="hint">RMB look · Alt + RMB orbit · MMB pan · WASD fly · Q / E altitude</div>
+<div id="splash">PIXEL <small>Loading world</small></div></section>
+<aside id="right">
+<details open id="environment"><summary>Environment</summary>
+<label>Time of day<input id="hour" type="range" min="0" max="24" step=".05"></label>
+<label>Day cycle<input id="cycle" type="checkbox"></label>
+<label>Exposure<input id="exposure" type="range" min=".2" max="2" step=".01"></label>
+<label>Haze<input id="fog" type="range" min="0" max=".04" step=".001"></label>
+</details>
+<details id="land" open><summary>Landscape</summary>
+<label>Seed<input id="seed" type="number" min="0" max="999999999"></label>
+<label>Resolution<select id="resolution"><option>160</option><option>320</option><option>480</option></select></label>
+<label>Brush<select id="mode"><option>Off</option><option>Raise</option><option>Lower</option><option>Smooth</option><option>Flatten</option><option>Paint</option></select></label>
+<label>Radius<input type="range" id="radius" min="2" max="32" value="7"></label>
+<label>Strength<input type="range" id="strength" min=".25" max="6" value="2" step=".25"></label>
+<label>Pigment<input type="color" id="pigment" value="#648946"></label>
+</details>
+<details open><summary>Camera</summary>
+<label>Fly speed<input id="speed" type="range" min="1" max="60"></label>
+<label>Lens FOV<input id="fov" type="range" min="28" max="100"></label>
+</details></aside></main>
+<footer><b></b><span id="message">Ready</span><div class="spacer"></div><span>WebGL 2</span></footer>
+<script>/*app*/</script></body></html>

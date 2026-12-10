@@ -1,0 +1,240 @@
+import * as T from "three";
+import { buildWorld } from "./world.js";
+import { controls } from "./camera.js";
+import { fresh, decode } from "./project.js";
+const $ = (id) => document.getElementById(id),
+  canvas = $("screen"),
+  message = (t) => ($("message").textContent = t);
+$("version").textContent = __VERSION__.split("-")[0];
+const renderer = new T.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: "high-performance",
+});
+renderer.toneMapping = T.ACESFilmicToneMapping;
+const nav = controls(canvas),
+  ray = new T.Raycaster(),
+  past = [],
+  future = [];
+let p = fresh(),
+  world,
+  scale = 1;
+const fields = [
+  "quality",
+  "seed",
+  "resolution",
+  "hour",
+  "cycle",
+  "exposure",
+  "fog",
+  "speed",
+  "fov",
+];
+function sync() {
+  for (const k of fields) $(k)[k === "cycle" ? "checked" : "value"] = p[k];
+  $("title").textContent = p.name;
+  $("undo").disabled = !past.length;
+  $("redo").disabled = !future.length;
+}
+function rebuild() {
+  ring.removeFromParent();
+  world?.dispose();
+  world = buildWorld(renderer, p);
+  scale =
+    p.quality === "Eco"
+      ? 0.74
+      : p.quality === "Ultra"
+        ? Math.min(1.5, devicePixelRatio)
+        : 1;
+  sync();
+}
+function checkpoint() {
+  past.push(JSON.stringify(p));
+  if (past.length > 48) past.shift();
+  future.length = 0;
+  sync();
+}
+function history(from, to) {
+  if (!from.length) return;
+  to.push(JSON.stringify(p));
+  p = JSON.parse(from.pop());
+  rebuild();
+}
+$("undo").onclick = () => history(past, future);
+$("redo").onclick = () => history(future, past);
+for (const k of fields)
+  $(k).onchange = () => {
+    const v =
+      k === "cycle"
+        ? $(k).checked
+        : k === "quality"
+          ? $(k).value
+          : Number($(k).value);
+    if (!Number.isFinite(v)) return;
+    checkpoint();
+    p[k] = v;
+    if (["resolution", "seed", "quality"].includes(k)) rebuild();
+    else {
+      world.lighting();
+      sync();
+    }
+  };
+function load(data) {
+  checkpoint();
+  p = data;
+  rebuild();
+  $("home").click();
+}
+$("new").onclick = () => load(fresh());
+$("home").onclick = () => {
+  $("view").value = "Perspective";
+  nav.reset();
+  canvas.focus();
+};
+$("view").onchange = () => {
+  nav.view($("view").value);
+  canvas.focus();
+};
+$("full").onclick = () =>
+  document.fullscreenElement
+    ? document.exitFullscreen()
+    : $("viewport").requestFullscreen();
+$("open").onclick = () => $("file").click();
+$("file").onchange = async (e) => {
+  try {
+    load(decode(await e.target.files[0].text()));
+    message("Opened " + p.name);
+  } catch (err) {
+    message(err.message);
+  } finally {
+    e.target.value = "";
+  }
+};
+function download(name, data) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data]));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+$("save").onclick = () => download(p.name + ".pixel", JSON.stringify(p));
+window.addEventListener("keydown", (e) => {
+  if (
+    e.ctrlKey &&
+    ["KeyZ", "KeyY", "KeyS"].includes(e.code) &&
+    !e.target.matches("input,textarea")
+  ) {
+    e.preventDefault();
+    $({ KeyZ: "undo", KeyY: "redo", KeyS: "save" }[e.code]).click();
+  }
+});
+function hit(e, targets) {
+  const rect = canvas.getBoundingClientRect();
+  ray.setFromCamera(
+    new T.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      1 - ((e.clientY - rect.top) / rect.height) * 2,
+    ),
+    nav.camera,
+  );
+  return ray.intersectObjects(targets, true)[0];
+}
+const ring = new T.Mesh(
+  new T.RingGeometry(0.97, 1, 80).rotateX(-Math.PI / 2),
+  new T.MeshBasicMaterial({
+    color: 0xc2f478,
+    side: T.DoubleSide,
+    depthTest: false,
+    transparent: true,
+  }),
+);
+ring.renderOrder = 10;
+let stroke;
+function brush(e, begin) {
+  if ($("mode").value === "Off") {
+    ring.visible = false;
+    return;
+  }
+  const pt = hit(e, [world.ground])?.point;
+  if (!pt) return;
+  const { x, z, y } = pt,
+    r = +$("radius").value;
+  world.scene.add(ring);
+  ring.position.copy(pt);
+  ring.scale.setScalar(r);
+  ring.visible = true;
+  if (begin) {
+    checkpoint();
+    stroke = { target: y };
+    canvas.setPointerCapture(e.pointerId);
+  }
+  if (!stroke || p.edits.length >= 5000) return;
+  if (stroke.last?.distanceTo(pt) < r * 0.25) return;
+  stroke.last = pt;
+  p.edits.push({
+    mode: $("mode").value,
+    x,
+    z,
+    r,
+    power: +$("strength").value,
+    color: $("pigment").value,
+    target: stroke.target,
+  });
+  world.land.rebuild();
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (!e.button) brush(e, true);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!e.buttons || stroke) brush(e, false);
+});
+canvas.addEventListener("lostpointercapture", () => {
+  if (stroke) {
+    world.scatter();
+    stroke = null;
+    message("Terrain updated");
+  }
+});
+$("mode").onchange = () => {
+  ring.visible = false;
+  canvas.focus();
+};
+let start = performance.now(),
+  prev = start,
+  count = 0;
+function frame(now) {
+  const dt = Math.min(0.08, (now - prev) / 1000);
+  prev = now;
+  const w = Math.max(1, Math.round(canvas.clientWidth * scale)),
+    h = Math.max(1, Math.round(canvas.clientHeight * scale));
+  if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+  nav.tick(dt, p);
+  world.update(dt);
+  renderer.render(world.scene, nav.camera);
+  if (p.cycle) $("hour").value = p.hour;
+  count++;
+  if (now - start > 1000) {
+    const ms = (now - start) / count;
+    $("stats").textContent =
+      (1000 / ms).toFixed(1) +
+      " fps · " +
+      ms.toFixed(1) +
+      " ms · " +
+      renderer.info.render.calls +
+      " draws";
+    if (p.quality === "Balanced")
+      scale = Math.min(
+        1,
+        Math.max(0.65, scale + (ms > 24 ? -0.08 : ms < 17 ? 0.04 : 0)),
+      );
+    start = now;
+    count = 0;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(() => {
+  rebuild();
+  canvas.focus();
+  frame(performance.now());
+  $("splash").remove();
+});

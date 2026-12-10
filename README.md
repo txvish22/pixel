@@ -1,10 +1,16 @@
-# pixel
+# Pixel Studio
 
-## standalone Windows engine / editor (current preview)
+[Download the preview builds](https://github.com/txvish22/pixel/releases) · [Project page](https://txvish22.github.io/pixel/)
 
-Pixel now has an independent desktop editor preview that runs without Godot. Download [v0.2.0-preview](https://github.com/txvish22/pixel/releases/tag/v0.2.0-preview), extract the Windows x64 ZIP and run `Pixel.exe`. The release includes nine placeable assets, object movement via left-drag, elevation adjustment via Shift + left-drag, and matching desktop source and build instructions in the ZIP. Core tests passed according to the release notes; interactive Windows testing is still pending.
+Extract **Pixel-Windows-x64.zip** and launch **Pixel.exe** with the other files beside it. For a browser, extract **Pixel-Web.zip** and open **index.html**. Both builds work offline with WebGL 2. Windows binaries are unsigned.
 
-[Download Windows x64](https://github.com/txvish22/pixel/releases/download/v0.2.0-preview/Pixel-Windows-x64-preview-2.zip) · [Pixel website](https://txvish22.github.io/pixel/)
+Studio is a new editor and renderer alongside Pixel Classic. Pixel manages its projects, terrain, camera and world systems. Three.js provides WebGL rendering and Electron provides the desktop window. See [credits](ATTRIBUTION.md) and the [change log](CHANGELOG.md).
+
+Run `npm ci`, `npm test`, `npm run build` and optionally `npm run windows` in `studio/` with Node 22.12+ or 24. Open `dist/index.html` or use the packaged app under `out/`. Version changes on main run the release workflow, which publishes the tested commit, packages and SHA-256 manifest.
+
+## Classic
+
+The recovered C11 editor is in [desktop/](desktop/README.md). The Classic ZIP retains native .pxscene editing and Windows game export.
 
 ## original Godot prototype
 
