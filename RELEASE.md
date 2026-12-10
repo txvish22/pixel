@@ -1,0 +1,1 @@
+Pixel Classic recovery checkpoint. The standalone C editor source is now in desktop/ on main. The Windows download is the unchanged, checksum-verified 0.2 preview with source and build instructions. This checkpoint preserves the original editor before the Studio upgrade.

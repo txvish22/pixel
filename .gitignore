@@ -11,3 +11,8 @@ export_presets.cfg
 # OS junk
 .DS_Store
 Thumbs.db
+
+desktop/build/
+studio/node_modules/
+studio/dist/
+studio/out/

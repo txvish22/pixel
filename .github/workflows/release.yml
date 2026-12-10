@@ -1,0 +1,63 @@
+name: Pixel release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test native scene editor
+        run: gcc -std=c11 -Wall -Wextra -Werror desktop/tests/core.c desktop/world.c desktop/player.c -lm -o /tmp/pixel-core && /tmp/pixel-core
+      - uses: actions/setup-node@v4
+        if: hashFiles('studio/package-lock.json') != ''
+        with:
+          node-version: 22
+      - name: Test and package Studio
+        if: hashFiles('studio/package-lock.json') != ''
+        working-directory: studio
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npm run windows
+          cd dist && zip -r ../Pixel-Web.zip . && cd ..
+          cd out/Pixel-win32-x64 && zip -qr ../../Pixel-Windows-x64.zip .
+      - name: Package original desktop preview from verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.2.0-preview --pattern 'Pixel-Windows-x64-preview-2.zip'
+          echo '3c25151ef77fd71680c25a131778951dae6a12a7533de63aeae8cb7c443a1223  Pixel-Windows-x64-preview-2.zip' | sha256sum -c -
+          mv Pixel-Windows-x64-preview-2.zip Pixel-Classic-0.2.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            Pixel-Classic-0.2.zip
+            studio/Pixel-*.zip
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+      - name: Publish preview at the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-preview$ ]]
+          cd packages
+          if [[ -d studio ]]; then mv studio/*.zip .; fi
+          sha256sum *.zip > SHA256SUMS
+          gh release create "v$version" --target "$GITHUB_SHA" --prerelease --title "Pixel $version" --notes-file ../RELEASE.md *.zip SHA256SUMS
