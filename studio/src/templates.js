@@ -5,6 +5,7 @@ export const templates = [
   "Meridian Ave",
   "Courtyard House",
   "Last Light",
+  "Relic Run",
   "Blank",
 ];
 export const entity = (kind, pos = [0, 0, 0], yaw = 0, size = 1) => ({
@@ -44,7 +45,7 @@ export function template(name) {
       put(k, x, ground(x, z) - 0.17, z, a, s);
     if (name === "Last Light") {
       put("Arch", 1, ground(1, 20) - 0.5, 20, 10, 1.4);
-      put("Relic", 1, ground(1, 20), 20);
+      put("Relic", 1, ground(1, 20), 20).particles = "On";
     }
     return p;
   }
@@ -52,7 +53,43 @@ export function template(name) {
   p.resolution = 160;
   p.eye = [6, 4, 9];
   p.aim = [0, 1, 0];
-  if (name === "Meridian Ave") {
+  if (name === "Relic Run") {
+    p.eye = [5.5, 4.1, 11];
+    p.aim = [0, 1.5, -4];
+    p.hour = 15.4;
+    p.fog = 0.013;
+    put("Obelisk", 0, 0, 8, 0, 0.35).action = "Spawn";
+    for (const z of [3, -5, -14]) {
+      const relic = put("Relic", 0, 0, z);
+      relic.action = "Collect";
+      relic.particles = "On";
+      put("Arch", 0, 0, z - 0.9, 0, 1.2);
+      for (const s of [-1, 1]) {
+        const c = put("Column", s * 3, 0, z);
+        c.physics = body("Static");
+        put("Fern", s * 2.7, 0, z + 1, 0, 1.3);
+      }
+    }
+    for (let i = 0; i < 22; i++)
+      for (const side of [-1, 1]) {
+        const z = 12 - i * 2;
+        put(
+          "Pine",
+          side * (6 + Math.sin(i * 4) * 1.5),
+          0,
+          z,
+          0,
+          1.1 + 0.48 * Math.cos(i * 2.6),
+        );
+        put("Rock", side * 4.7, 0, z, i * 20, 1.2 + 0.7 * Math.sin(i));
+      }
+    for (let j = 0; j < 3; j++)
+      put("Crate", 1.85, j * 1.28 + 0.4, 0).physics = body("Dynamic");
+    const lever = put("Obelisk", -1.1, 0, 6, 0, 0.5);
+    lever.action = "Switch";
+    lever.text = "Follow the golden rings through all three arches";
+    lever.radius = 2;
+  } else if (name === "Meridian Ave") {
     p.eye = [3.8, 2.1, 10];
     p.aim = [-1, 4, -7];
     p.fov = 66;
@@ -124,4 +161,16 @@ export function classic(text) {
     p.objects.push(entity(k, [x, y, z], a, s));
   }
   return p;
+}
+
+export function body(type) {
+  return {
+    type,
+    shape: "Box",
+    mass: 4,
+    friction: 0.65,
+    bounce: 0.2,
+    damping: 0.12,
+    constraint: "Free",
+  };
 }

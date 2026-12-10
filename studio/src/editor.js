@@ -3,7 +3,7 @@ import { template, classic } from "./templates.js";
 import * as T from "three";
 import { buildWorld } from "./world.js";
 import { controls } from "./camera.js";
-import { fresh, decode } from "./project.js";
+import { decode } from "./project.js";
 const $ = (id) => document.getElementById(id),
   canvas = $("screen"),
   message = (t) => {
@@ -30,7 +30,13 @@ const nav = controls(canvas),
 let p = template("Silvermere"),
   world,
   scale = 1;
+let game = null,
+  releaseGame,
+  initialHour;
 const ui = workspace({
+  get playing() {
+    return !!game;
+  },
   get p() {
     return p;
   },
@@ -154,6 +160,7 @@ function download(name, data) {
 $("save").onclick = () => download(p.name + ".pixel", JSON.stringify(p));
 window.addEventListener("keydown", (e) => {
   if (
+    !game &&
     e.ctrlKey &&
     ["KeyZ", "KeyY", "KeyS"].includes(e.code) &&
     !e.target.matches?.("input,textarea")
@@ -217,10 +224,10 @@ function brush(e, begin) {
   world.land.rebuild();
 }
 canvas.addEventListener("pointerdown", (e) => {
-  if (!e.button) brush(e, true);
+  if (!game && !e.button) brush(e, true);
 });
 canvas.addEventListener("pointermove", (e) => {
-  if (!e.buttons || stroke) brush(e, false);
+  if (!game && (!e.buttons || stroke)) brush(e, false);
 });
 canvas.addEventListener("lostpointercapture", () => {
   if (stroke) {
@@ -243,10 +250,13 @@ function frame(now) {
   const w = Math.max(1, Math.round(canvas.clientWidth * scale)),
     h = Math.max(1, Math.round(canvas.clientHeight * scale));
   if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
-  nav.tick(dt, p);
-  ui.tick();
+  if (game) game.tick(dt, w / h);
+  else {
+    nav.tick(dt, p);
+    ui.tick();
+  }
   world.update(dt);
-  renderer.render(world.scene, nav.camera);
+  renderer.render(world.scene, game?.camera ?? nav.camera);
   if (p.cycle) $("hour").value = p.hour;
   count++;
   if (now - start > 1000) {
@@ -274,3 +284,40 @@ requestAnimationFrame(() => {
   frame(performance.now());
   $("splash").remove();
 });
+
+import { runtime, bindGame } from "./runtime.js";
+import { gamePage } from "./export.js";
+const editorHint = $("hint").textContent;
+function stop() {
+  if (!game) return;
+  releaseGame();
+  game = null;
+  document.body.classList.remove("playing");
+  $("play").textContent = "▶ Play";
+  $("hint").textContent = editorHint;
+  p.hour = initialHour;
+  world.lighting();
+  ui.refresh();
+  nav.keys.clear();
+  canvas.focus();
+  message("Returned to editor");
+}
+$("play").onclick = () => {
+  if (game) return stop();
+  if (!ui.ready) return message("Models are still loading");
+  initialHour = p.hour;
+  $("mode").value = "Off";
+  $("mode").onchange();
+  ui.suspend();
+  $("context").hidden = true;
+  game = runtime(p, world, ui.objects, $("hud"));
+  game.enable();
+  releaseGame = bindGame(game, canvas, stop);
+  document.body.classList.add("playing");
+  $("play").textContent = "■ Stop";
+  $("hint").textContent =
+    (p.layout === "Arrows" ? "Arrows" : "WASD") +
+    " move · Drag to look · Space jump · E interact · V view · B physics · R restart · Esc stop";
+  canvas.focus();
+};
+$("export").onclick = () => download(p.name + "-game.html", gamePage(p));

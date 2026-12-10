@@ -6,3 +6,4 @@ Pixel Studio generates its terrain, normal textures, plants, stones, sky, icon a
 - Electron supplies the desktop shell under MIT. Chromium and third-party notices accompany the Windows package in LICENSE and LICENSES.chromium.html.
 - esbuild (MIT), Prettier (MIT) and Electron Packager (BSD-2-Clause) are development tools. See studio/package-lock.json for the pinned build graph.
 - Imported models, textures and project content remain the responsibility of their authors.
+- Cannon ES 0.20.0 provides collision detection, constraints and rigid-body dynamics under the MIT license. Its notice is bundled with the editor and embedded in exported players. The relic chimes are synthesized by Pixel via Web Audio.

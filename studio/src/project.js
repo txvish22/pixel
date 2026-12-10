@@ -1,6 +1,9 @@
 export function fresh() {
   return {
     format: 1,
+    gravity: 15,
+    controller: "First person",
+    layout: "WASD",
     name: "Silvermere",
     seed: 1973,
     resolution: 320,
@@ -37,6 +40,11 @@ export function decode(text) {
       e.r < 1
     )
       throw Error("Invalid brush");
+  p.gravity ??= 15;
+  p.controller ??= "First person";
+  p.layout ??= "WASD";
+  if (!Number.isFinite(p.gravity) || p.gravity < 1 || p.gravity > 80)
+    throw Error("Invalid gravity");
   p.assets ??= {};
   const ids = new Map();
   for (const e of p.objects) {
@@ -50,6 +58,16 @@ export function decode(text) {
       )
     )
       throw Error("Invalid scene object");
+    if (
+      e.physics &&
+      ![
+        e.physics.friction,
+        e.physics.mass,
+        e.physics.bounce,
+        e.physics.damping,
+      ].every(Number.isFinite)
+    )
+      throw Error("Invalid physics component");
     ids.set(e.id, e.parent);
     if (e.kind === "Model" && !p.assets[e.asset]?.data?.startsWith("data:"))
       throw Error("Missing model");

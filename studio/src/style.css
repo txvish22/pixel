@@ -73,3 +73,7 @@ dialog p{color:#b5bbc1}
 #assets{grid-auto-rows:35px;align-content:start;flex:1 1 38vh}
 #tree{flex:1 1 34vh}
 #assets button{padding:5px 8px;min-height:31px}
+#hud{display:none}
+.playing #hud{display:block;position:absolute;top:18px;left:50%;transform:translateX(-50%);padding:10px 20px;background:#151718df;border-radius:5px;font-weight:bold;pointer-events:none}
+.playing aside,.playing nav,.playing .split,.playing #tools,.playing header button:not(#play),.playing #consoleBtn{display:none!important}
+@media(max-width:1180px){header{gap:2px;padding:0 6px}header button{padding:5px}#version,#title,header i{display:none}}

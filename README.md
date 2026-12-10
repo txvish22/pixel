@@ -8,6 +8,10 @@ Studio is a new editor and renderer alongside Pixel Classic. Pixel manages its p
 
 Run `npm ci`, `npm test`, `npm run build` and optionally `npm run windows` in `studio/` with Node 22.12+ or 24. Open `dist/index.html` or use the packaged app under `out/`. Version changes on main run the release workflow, which publishes the tested commit, packages and SHA-256 manifest.
 
+## Build and play
+
+Choose **New → Relic Run → Play**. Collect three relics with WASD, mouse drag and Space. Use V to switch views and Escape to stop. **Export game** creates a self-contained HTML player. See [authoring and runtime guide](studio/AUTHORING.md) for controls, importing, recovery, physics and known limits.
+
 ## Classic
 
 The recovered C11 editor is in [desktop/](desktop/README.md). The Classic ZIP retains native .pxscene editing and Windows game export.

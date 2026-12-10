@@ -1,7 +1,7 @@
 import * as T from "three";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { kinds } from "./models.js";
-import { entity, template, templates } from "./templates.js";
+import { entity, template, templates, body } from "./templates.js";
 import { instances, record, dataUri, parseModel } from "./assets.js";
 import { dispose } from "./world.js";
 import { decode } from "./project.js";
@@ -57,7 +57,10 @@ export function workspace(ctx) {
     pivot.removeFromParent();
     helper.removeFromParent();
     objects?.dispose();
-    for (const b of selectionBoxes) b.dispose();
+    for (const b of selectionBoxes) {
+      b.removeFromParent();
+      b.dispose();
+    }
     selectionBoxes = [];
   }
   function refresh() {
@@ -164,7 +167,10 @@ export function workspace(ctx) {
       if (type === "number") el.step = "any";
       el.value = obj[key];
       el.onchange = () => {
-        if (!el.value) return;
+        if (!el.value || !el.checkValidity()) {
+          el.reportValidity();
+          return;
+        }
         change(
           () => (obj[key] = type === "number" ? Number(el.value) : el.value),
         );
@@ -174,7 +180,16 @@ export function workspace(ctx) {
       return el;
     }
     if (!e) {
-      input(section("Project"), "Name", project(), "name", "text");
+      const a = section("Project");
+      input(a, "Name", project(), "name", "text");
+      const g = input(a, "Gravity", project(), "gravity");
+      g.min = 1;
+      g.max = 80;
+      input(a, "Controller", project(), "controller", "text", [
+        "First person",
+        "Third person",
+      ]);
+      input(a, "Movement", project(), "layout", "text", ["WASD", "Arrows"]);
       return;
     }
     const data = section(
@@ -216,6 +231,68 @@ export function workspace(ctx) {
     }))
       button(row, name, fn);
     if (e.kind !== "Group") {
+      const physics = section("Rigid body");
+      if (!e.physics)
+        button(physics, "Add collider", () =>
+          change(() => (e.physics = body("Static"))),
+        );
+      else {
+        const cfg = e.physics;
+        input(physics, "Motion", cfg, "type", "text", [
+          "Static",
+          "Dynamic",
+          "Off",
+        ]);
+        input(physics, "Collider", cfg, "shape", "text", ["Box", "Sphere"]);
+        if (cfg.type === "Dynamic") {
+          input(physics, "Mass", cfg, "mass").min = 0.05;
+          input(physics, "Constraint", cfg, "constraint", "text", [
+            "Free",
+            "Pin",
+          ]);
+        }
+        for (const k of ["friction", "bounce", "damping"]) {
+          let el = input(physics, k, cfg, k);
+          el.min = 0;
+          el.max = 1;
+          el.step = 0.01;
+        }
+      }
+      const logic = section("Gameplay");
+      if (e.action === undefined)
+        button(logic, "Edit actions", () =>
+          change(() => {
+            e.action = e.kind === "Relic" ? "Collect" : "None";
+            e.animation = "None";
+            e.particles = "Off";
+            e.radius = 1.55;
+          }),
+        );
+      else {
+        input(logic, "Action", e, "action", "text", [
+          "None",
+          "Collect",
+          "Spawn",
+          "Message",
+          "Switch",
+        ]);
+        if (["Collect", "Switch", "Message"].includes(e.action)) {
+          const radius = input(logic, "Radius", e, "radius");
+          radius.value = e.radius ?? 1.55;
+          radius.min = 0.2;
+          if (e.action !== "Collect") {
+            const txt = input(logic, "Message", e, "text", "text");
+            txt.value = e.text ?? e.name;
+          }
+        }
+        input(logic, "Animation", e, "animation", "text", [
+          "None",
+          "Spin",
+          "Float",
+        ]).value = e.animation ?? "None";
+        input(logic, "Particles", e, "particles", "text", ["Off", "On"]).value =
+          e.particles ?? "Off";
+      }
       const m = section("Surface");
       if (!e.material)
         button(m, "Override material", () =>
@@ -306,6 +383,7 @@ export function workspace(ctx) {
   $("search").oninput = renderAssets;
   canvas.ondragover = (e) => e.preventDefault();
   canvas.ondrop = (e) => {
+    if (ctx.playing) return;
     e.preventDefault();
     const payload = e.dataTransfer.getData("application/pixel");
     if (!payload) return;
@@ -461,6 +539,7 @@ export function workspace(ctx) {
   };
   $("focus").onclick = focus;
   canvas.addEventListener("pointerdown", (ev) => {
+    if (ctx.playing) return;
     if (ev.button === 2) {
       mark = [ev.clientX, ev.clientY];
       return;
@@ -489,6 +568,7 @@ export function workspace(ctx) {
   }
   canvas.addEventListener("pointerup", (ev) => {
     if (
+      !ctx.playing &&
       ev.button === 2 &&
       mark &&
       first() &&
@@ -595,6 +675,7 @@ export function workspace(ctx) {
     $("query").focus();
   };
   window.addEventListener("keydown", (e) => {
+    if (ctx.playing) return;
     if (
       e.target.matches?.("input,textarea,select") ||
       document.querySelector("dialog[open]")
@@ -616,6 +697,11 @@ export function workspace(ctx) {
     }
   });
   return {
+    suspend() {
+      gizmo.enabled = false;
+      helper.visible = false;
+      for (const b of selectionBoxes) b.visible = false;
+    },
     detach,
     refresh,
     schedule,

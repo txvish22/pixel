@@ -6,13 +6,31 @@ if (version !== (await read("../VERSION")).trim())
   throw Error("Version mismatch");
 await rm("dist", { force: true, recursive: true });
 await mkdir("dist");
+const notice =
+  "Pixel Studio " +
+  version +
+  "\n\nThree.js\n" +
+  (await read("node_modules/three/LICENSE")) +
+  "\n\nCannon ES\n" +
+  (await read("node_modules/cannon-es/LICENSE"));
+const player = await build({
+  entryPoints: ["src/player.js"],
+  bundle: true,
+  minify: true,
+  write: false,
+  format: "iife",
+});
 const bundle = await build({
   entryPoints: ["src/editor.js"],
   bundle: true,
   minify: true,
   write: false,
   format: "iife",
-  define: { __VERSION__: JSON.stringify(version) },
+  define: {
+    __NOTICE__: JSON.stringify(notice),
+    __PLAYER__: JSON.stringify(player.outputFiles[0].text),
+    __VERSION__: JSON.stringify(version),
+  },
 });
 const stylesheet = await read("src/style.css");
 const html = (await read("src/index.html"))
@@ -59,10 +77,4 @@ await writeFile(
     main: "main.cjs",
   }),
 );
-await writeFile(
-  "dist/NOTICE.txt",
-  "Pixel Studio " +
-    version +
-    "\n\nThree.js\n" +
-    (await read("node_modules/three/LICENSE")),
-);
+await writeFile("dist/NOTICE.txt", notice);

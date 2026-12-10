@@ -34,6 +34,7 @@ export function controls(canvas) {
   }
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.addEventListener("pointerdown", (e) => {
+    if (document.body.classList.contains("playing")) return;
     canvas.focus();
     if (e.button) {
       canvas.setPointerCapture(e.pointerId);
@@ -62,6 +63,7 @@ export function controls(canvas) {
     else pivot.copy(camera.position).add(v);
   });
   canvas.onwheel = (e) => {
+    if (document.body.classList.contains("playing")) return;
     if (camera.isOrthographicCamera)
       camera.zoom = clamp(camera.zoom * Math.exp(-e.deltaY * 0.001), 0.15, 45);
     else camera.translateZ(e.deltaY * 0.014);
