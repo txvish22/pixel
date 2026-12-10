@@ -1,3 +1,7 @@
+# 0.5.1-preview
+
+Checkpoint of the verified material cache before renderer integration. The app retains 0.5.0 functionality.
+
 # 0.5.0-preview
 
 Choose New → Relic Run → Play and collect three relics. WASD moves, drag looks around, Space jumps, E interacts, V changes camera, B shows object colliders and Escape stops the run. Export game saves a single offline HTML player.
