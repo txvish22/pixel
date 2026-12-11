@@ -39,7 +39,7 @@ export function template(name) {
       ["Rock", -4, 20, 18, 1.6],
       ["Fern", -3, 20, 25, 1],
       ["Rock", 9, 19, 35, 1],
-      ["Pine", 12, 19, 0, 1.5],
+      ["Pine", 14, 19, 0, 1.5],
       ["Fern", 7, 22, 20, 1],
     ])
       put(k, x, ground(x, z) - 0.17, z, a, s);

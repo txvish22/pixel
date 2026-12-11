@@ -1,3 +1,4 @@
+import { plant, surface } from "./nature.js";
 import * as T from "three";
 import { random } from "./terrain.js";
 export function foliage(kind, detail = 1) {
@@ -96,12 +97,17 @@ export function forest(height, seed, quality, time) {
   for (const [kind, count] of [
     ["Pine", 980],
     ["Fern", 930],
-    ["Grass", 6200],
+    ["Grass", 12600],
     ["Rock", 450],
   ]) {
     const rock = kind === "Rock",
       pine = kind === "Pine";
-    const shape = rock ? new T.IcosahedronGeometry(1, 2) : foliage(kind);
+    const imported = plant(kind);
+    const shape = imported
+      ? null
+      : rock
+        ? new T.IcosahedronGeometry(1, 2)
+        : foliage(kind);
     if (rock) {
       const p = shape.attributes.position;
       for (let i = 0; i < p.count; i++) {
@@ -116,6 +122,7 @@ export function forest(height, seed, quality, time) {
     const mat = rock
       ? new T.MeshStandardMaterial({ color: 0x81796e, roughness: 0.9 })
       : material;
+    if (rock) surface(mat, "rocky_terrain_02");
     const cells = new Map();
     for (let i = 0; i < count; i++) {
       let span = kind === "Grass" ? 50 : pine ? 155 : 90,
@@ -130,7 +137,7 @@ export function forest(height, seed, quality, time) {
         (pine && z > 11 && Math.abs(x) < 12)
       )
         continue;
-      obj.position.set(x, y - 0.14 * s, z);
+      obj.position.set(x, y - (kind === "Grass" ? 0.025 : 0.14) * s, z);
       obj.rotation.set(0, rnd() * 6.28, rock ? rnd() * 0.5 : 0);
       obj.scale.setScalar(s);
       obj.updateMatrix();
@@ -138,14 +145,19 @@ export function forest(height, seed, quality, time) {
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(obj.matrix.clone());
     }
-    const simple = pine ? foliage(kind, 0.56) : null;
+    const simple = pine ? plant(kind, 0.5) || foliage(kind, 0.56) : null;
+    for (const variant of [imported, simple])
+      variant?.traverse?.((o) => {
+        if (o.material?.alphaMap)
+          o.material.onBeforeCompile = material.onBeforeCompile;
+      });
     for (const matrices of cells.values()) {
       const lod = new T.LOD(),
         center = matrices[0].elements;
       lod.position.set(center[12], center[13], center[14]);
       group.add(lod);
-      function batch(g, distance) {
-        const mesh = new T.InstancedMesh(g, mat, matrices.length);
+      function batch(g, distance, mtrl = mat, target = null) {
+        const mesh = new T.InstancedMesh(g, mtrl, matrices.length);
         matrices.forEach((m, i) => {
           const copy = m.clone();
           copy.elements[12] -= center[12];
@@ -156,10 +168,20 @@ export function forest(height, seed, quality, time) {
         });
         mesh.castShadow = kind !== "Grass" && !distance;
         mesh.receiveShadow = true;
-        lod.addLevel(mesh, distance);
+        if (target) target.add(mesh);
+        else lod.addLevel(mesh, distance);
       }
-      batch(shape, 0);
-      if (pine) batch(simple, quality === "Eco" ? 25 : 52);
+      function modelBatch(model, d) {
+        const group = new T.Group();
+        model.traverse((o) => {
+          if (o.isMesh) batch(o.geometry, d, o.material, group);
+        });
+        lod.addLevel(group, d);
+      }
+      if (imported) modelBatch(imported, 0);
+      else batch(shape, 0);
+      if (pine)
+        (imported ? modelBatch : batch)(simple, quality === "Eco" ? 25 : 52);
       else lod.addLevel(new T.Group(), kind === "Grass" ? 32 : 85);
     }
   }

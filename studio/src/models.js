@@ -1,3 +1,4 @@
+import { plant, surface } from "./nature.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -33,6 +34,8 @@ const steel = 0x31363a,
   glass = 0x517182,
   glow = 0xffeac0;
 export function generate(kind) {
+  const imported = plant(kind, kind === "Grass" ? 2 : 1);
+  if (imported) return imported;
   const group = new T.Group(),
     batches = new Map();
   function add(g, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
@@ -300,6 +303,10 @@ export function generate(kind) {
       opacity: 0.27,
       emissive: c === glow ? glow : 0,
     });
+    if (c === wood || c === 0xbb9273 || c === 0xa67c5b)
+      surface(m, "brown_planks_03");
+    if (kind === "Rock" || kind === "Arch" || kind === "Column")
+      surface(m, "rocky_terrain_02");
     if (!m.transparent) m.opacity = 1;
     group.add(new T.Mesh(g, m));
   }

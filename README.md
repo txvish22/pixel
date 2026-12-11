@@ -6,7 +6,7 @@ Extract **Pixel-Windows-x64.zip** and launch **Pixel.exe** with the other files 
 
 Studio is a new editor and renderer alongside Pixel Classic. Pixel manages its projects, terrain, camera and world systems. Three.js provides WebGL rendering and Electron provides the desktop window. See [credits](ATTRIBUTION.md) and the [change log](CHANGELOG.md).
 
-Run `npm ci`, `npm test`, `npm run build` and optionally `npm run windows` in `studio/` with Node 22.12+ or 24. Open `dist/index.html` or use the packaged app under `out/`. Version changes on main run the release workflow, which publishes the tested commit, packages and SHA-256 manifest.
+The first build uses curl to fetch checksum-pinned Poly Haven assets into studio/.materials. Subsequent builds can use this cache. Run `npm ci`, `npm test`, `npm run build` and optionally `npm run windows` in `studio/` with Node 22.12+ or 24. Open `dist/index.html` or use the packaged app under `out/`. Version changes on main run the release workflow, which publishes the tested commit, packages and SHA-256 manifest.
 
 ## Build and play
 

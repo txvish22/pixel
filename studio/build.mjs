@@ -6,8 +6,10 @@ if (version !== (await read("../VERSION")).trim())
   throw Error("Version mismatch");
 await rm("dist", { force: true, recursive: true });
 await mkdir("dist");
+import { materialPack } from "./materials.mjs";
+const embedded = await materialPack();
 const notice =
-  "Pixel Studio " +
+  "Poly Haven CC0 materials and vegetation. Rob Tuytel, Rico Cilliers and Amal Kumar. See ATTRIBUTION.md.\nPixel Studio " +
   version +
   "\n\nThree.js\n" +
   (await read("node_modules/three/LICENSE")) +
@@ -34,6 +36,11 @@ const bundle = await build({
 });
 const stylesheet = await read("src/style.css");
 const html = (await read("src/index.html"))
+  .replace(
+    "<body>",
+    () =>
+      `<body><script type="application/json" id="surfaces">${embedded}</script>`,
+  )
   .replace("/*style*/", () => stylesheet)
   .replace("/*app*/", () =>
     bundle.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script"),

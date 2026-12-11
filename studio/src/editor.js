@@ -1,3 +1,4 @@
+import { loadNature } from "./nature.js";
 import { workspace } from "./workspace.js";
 import { template, classic } from "./templates.js";
 import * as T from "three";
@@ -278,7 +279,8 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(() => {
+requestAnimationFrame(async () => {
+  await loadNature();
   rebuild();
   canvas.focus();
   frame(performance.now());
@@ -293,7 +295,7 @@ function stop() {
   releaseGame();
   game = null;
   document.body.classList.remove("playing");
-  $("play").textContent = "▶ Play";
+  $("play").textContent = "▶︎ Play";
   $("hint").textContent = editorHint;
   p.hour = initialHour;
   world.lighting();

@@ -1,9 +1,11 @@
+import { loadNature } from "./nature.js";
 import * as T from "three";
 import { decode } from "./project.js";
 import { instances } from "./assets.js";
 import { buildWorld } from "./world.js";
 import { runtime, bindGame } from "./runtime.js";
 async function start() {
+  await loadNature();
   const p = decode(document.querySelector("#project").textContent),
     canvas = document.querySelector("canvas"),
     hud = document.querySelector("#hud");

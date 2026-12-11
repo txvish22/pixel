@@ -1,3 +1,4 @@
+import { mountains, surface } from "./nature.js";
 import * as T from "three";
 import { Water } from "three/addons/objects/Water.js";
 import { atmosphere } from "./sky.js";
@@ -41,6 +42,12 @@ export function buildWorld(renderer, settings) {
       roughness: 0.91,
     }),
   );
+  if (!flat) mountains(ground.material);
+  else if (settings.name === "Relic Run") {
+    surface(ground.material, "grass_path_2");
+    ground.material.color.setScalar(3.3);
+    ground.geometry.attributes.uv.array.forEach((v, i, uv) => (uv[i] = v * 65));
+  }
   ground.receiveShadow = true;
   ground.castShadow = !flat;
   scene.add(ground, light, hemi, sky);

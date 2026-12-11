@@ -10,7 +10,7 @@ export function fresh() {
     hour: 15.8,
     cycle: false,
     exposure: 1.03,
-    fog: 0.008,
+    fog: 0.0061,
     speed: 12,
     fov: 57,
     quality: "Balanced",

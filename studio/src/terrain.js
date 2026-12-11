@@ -39,12 +39,12 @@ export function field(seed) {
       0.1 * n(x, z);
     const dist = Math.hypot(x, z),
       ridge = smooth(clamp((dist - 41) / 62));
-    let a = 17;
+    let a = 21;
     for (let i = 0.019; i < 1.4; i *= 2.08) {
       h += ridge * a * (0.62 - Math.abs(n(u * i, v * i)));
-      a *= 0.56;
+      a *= 0.59;
     }
-    return h + ridge * (27 + 16 * n(u * 0.023, v * 0.022));
+    return h + ridge * (24 + 19 * n(u * 0.023, v * 0.022));
   };
 }
 export function terrain(settings) {
@@ -114,7 +114,7 @@ export function terrain(settings) {
       if (!flat)
         c.lerp(sand, clamp(1.5 - h + m * 0.4))
           .lerp(grey, clamp((0.85 - s) * 4 + (h - 8) * 0.05))
-          .lerp(snow, clamp((h - 31 + m * 2) * 0.31 + (s - 0.7) * 3));
+          .lerp(snow, clamp((h - 33 + m * 4) * 0.18 + (s - 0.75) * 4));
       c.multiplyScalar(1 + m * 0.19 + n(x * 1.5, z * 1.5) * 0.09);
       if (paint.has(i)) {
         let [t, w] = paint.get(i);
