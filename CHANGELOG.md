@@ -1,3 +1,9 @@
+# 0.6.1-preview
+
+Change time under Environment using the clock slider or Dawn, Noon, Dusk and Night. Manual changes pause the day cycle. Night adds stars, moving moonlight, cooler haze and lake reflections. Lighting now refreshes when the hour changes. Includes the 0.6.0 grass meshes, textured pines, mountain and shoreline materials.
+
+Extract Pixel-Windows-x64.zip and run Pixel.exe, or extract Pixel-Web.zip and open index.html. The app runs offline. Windows builds are unsigned.
+
 # 0.6.0-preview
 
 Silvermere now has instanced grass meshes, photographed pine needles and bark, sharper mountain ridges and altitude-dependent snow. Terrain blends 1K grass, shore and rock maps by slope and height. New wood surfaces appear in architecture and props. The editor and exported games include their material data for offline use. See ATTRIBUTION.md for credits.

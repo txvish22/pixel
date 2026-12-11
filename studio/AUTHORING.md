@@ -15,3 +15,7 @@ Use New → Relic Run, then Play. Move through the three rings. Drag to look, us
 Select an object to add a static or dynamic body, change its mass, surface response, damping or pin constraint. Collider bounds are axis-aligned at startup. Moving rigid bodies use those shapes during simulation. Avoid nesting simulated bodies or applying animation to dynamic bodies. The player is two fixed-rotation spheres. Terrain uses a heightfield or a flat plane. Generated foliage and unconfigured props are scenery. Choose Gameplay to assign a spawn marker, collectible, proximity message or interactable switch. The first spawn marker sets the starting location. Only the proximity or interaction radius decides these events. Spin, float and particle effects are runtime components. Select empty space to change the control scheme, initial camera and gravity.
 
 The editor uses the same runtime as exported players. Editor changes stay in the project while runtime poses, triggers, particles and colliders are discarded on Stop. Built-in logic is declarative. There is no arbitrary user code execution.
+
+## Environment
+
+Drag the hour slider for a live lighting preview. Releasing it refreshes the image-based lighting and saves one undo step. Selecting Dawn, Noon, Dusk or Night pauses automatic cycling. During automatic cycles, solar, lunar and water lighting change each frame. The reflection environment is recaptured at intervals to limit GPU cost. The sky is artistic and does not simulate astronomical positions for a particular location.

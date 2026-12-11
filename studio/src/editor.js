@@ -1,3 +1,4 @@
+import { clockLabel } from "./daylight.js";
 import { loadNature } from "./nature.js";
 import { workspace } from "./workspace.js";
 import { template, classic } from "./templates.js";
@@ -63,6 +64,7 @@ const fields = [
   "fov",
 ];
 function sync() {
+  $("clock").textContent = clockLabel(p.hour);
   for (const k of fields) $(k)[k === "cycle" ? "checked" : "value"] = p[k];
   $("title").textContent = p.name;
   $("undo").disabled = !past.length;
@@ -118,6 +120,32 @@ for (const k of fields)
       world.lighting();
       sync();
     }
+  };
+let scrubbing = false;
+$("hour").oninput = () => {
+  const value = Number($("hour").value);
+  if (!scrubbing) {
+    checkpoint();
+    scrubbing = true;
+  }
+  p.cycle = false;
+  p.hour = value;
+  $("cycle").checked = false;
+  $("hour").value = value;
+  $("clock").textContent = clockLabel(value);
+  world.lighting(true);
+};
+$("hour").onchange = () => {
+  if (!scrubbing) $("hour").oninput();
+  scrubbing = false;
+  world.lighting();
+  ui.schedule();
+  sync();
+};
+for (const button of document.querySelectorAll("[data-time]"))
+  button.onclick = () => {
+    $("hour").value = button.dataset.time;
+    $("hour").onchange();
   };
 function load(data) {
   checkpoint();
@@ -258,7 +286,10 @@ function frame(now) {
   }
   world.update(dt);
   renderer.render(world.scene, game?.camera ?? nav.camera);
-  if (p.cycle) $("hour").value = p.hour;
+  if (p.cycle) {
+    $("hour").value = p.hour;
+    $("clock").textContent = clockLabel(p.hour);
+  }
   count++;
   if (now - start > 1000) {
     const ms = (now - start) / count;
@@ -295,7 +326,7 @@ function stop() {
   releaseGame();
   game = null;
   document.body.classList.remove("playing");
-  $("play").textContent = "▶︎ Play";
+  $("play").textContent = "Play";
   $("hint").textContent = editorHint;
   p.hour = initialHour;
   world.lighting();

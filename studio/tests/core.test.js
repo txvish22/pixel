@@ -104,3 +104,21 @@ test("glTF with an embedded buffer and binary GLB", async () => {
     assert.equal(model.children[0].geometry.attributes.position.count, 3);
   }
 });
+import { daylight, clockLabel } from "../src/daylight.js";
+test("solar and lunar light meet continuously at midnight", () => {
+  const midnight = daylight(0),
+    noon = daylight(12);
+  assert.equal(midnight.power, 0);
+  assert.ok(midnight.moonPower > 0.3 && noon.power > 3 && noon.moonPower === 0);
+  assert.ok(midnight.moon.distanceTo(daylight(24).moon) < 1e-6);
+  assert.equal(clockLabel(17.65), "17:39");
+  assert.equal(clockLabel(24), "00:00");
+  for (let t = 0; t < 24; t += 0.1) {
+    const state = daylight(t);
+    assert.ok(
+      state.power >= 0 &&
+        state.moonPower >= 0 &&
+        state.horizon.toArray().every(Number.isFinite),
+    );
+  }
+});

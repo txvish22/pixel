@@ -1,3 +1,4 @@
+import { daylight } from "./daylight.js";
 import { mountains, surface } from "./nature.js";
 import * as T from "three";
 import { Water } from "three/addons/objects/Water.js";
@@ -27,7 +28,8 @@ export function buildWorld(renderer, settings) {
   const scene = new T.Scene(),
     time = { value: 0 },
     dir = new T.Vector3(),
-    sky = atmosphere(time, dir);
+    moon = new T.Vector3(),
+    sky = atmosphere(time, dir, moon);
   const light = new T.DirectionalLight(),
     hemi = new T.HemisphereLight(0xc3deff, 0x857357, 1);
   const land = terrain(settings);
@@ -109,34 +111,46 @@ export function buildWorld(renderer, settings) {
       );
     }
   }
-  function lighting() {
-    const a = ((settings.hour - 6) * Math.PI) / 12;
-    dir.set(-Math.cos(a) * 0.63, Math.sin(a), -0.78).normalize();
-    const day = clamp((dir.y + 0.13) * 2.7);
-    light.position.copy(dir).multiplyScalar(115);
-    light.intensity = day * 3.35;
-    light.color.set(0xffb067).lerp(new T.Color(0xfff3da), clamp(dir.y * 1.9));
-    hemi.intensity = 0.16 + 0.76 * day;
-    scene.fog.color
-      .set(0xf8b489)
-      .lerp(new T.Color(0xb6cfdf), clamp(dir.y * 2))
-      .multiplyScalar(0.06 + 0.94 * day);
-    scene.fog.density = settings.fog;
-    scene.environmentIntensity = 0.07 + 0.34 * day;
-    renderer.toneMappingExposure = settings.exposure;
-    if (water && !eco)
-      water.material.uniforms.sunColor.value
-        .copy(light.color)
-        .multiplyScalar(day);
+  const capture = new T.Scene();
+  let captured;
+  function refreshProbe() {
+    const gen = new T.PMREMGenerator(renderer);
+    capture.add(sky);
+    const next = gen.fromScene(capture, 0.03, 0.1, 500, {
+      size: eco ? 64 : 128,
+    });
+    scene.add(sky);
+    scene.environment = next.texture;
+    env?.dispose();
+    env = next;
+    gen.dispose();
+    captured = settings.hour;
+  }
+  function lighting(preview = false) {
+    const state = daylight(settings.hour),
+      { day, night, power, moonPower, horizon, colour } = state;
+    dir.copy(state.sun);
+    moon.copy(state.moon);
+    const lunar = moonPower > power;
+    light.position.copy(lunar ? moon : dir).multiplyScalar(115);
+    light.color.copy(lunar ? new T.Color(0x92baff) : colour);
+    light.intensity = power + moonPower;
+    hemi.color.set(0x8eaee2).lerp(new T.Color(0xc3deff), day);
+    hemi.groundColor.set(0x3a4564).lerp(new T.Color(0x857357), day);
+    hemi.intensity = 0.45 + 0.47 * day;
+    scene.fog.color.copy(horizon);
+    scene.fog.density = settings.fog * (1 + 0.21 * night);
+    scene.environmentIntensity = 0.09 + 0.32 * day;
+    renderer.toneMappingExposure = settings.exposure * (1 + 0.34 * night);
+    if (water && !eco) {
+      const u = water.material.uniforms;
+      u.sunDirection.value = light.position.clone().normalize();
+      u.sunColor.value.copy(light.color).multiplyScalar(0.24 * night + day);
+      u.waterColor.value.set(0x12314b).lerp(new T.Color(0x115254), day);
+    }
+    if (!preview && captured !== settings.hour) refreshProbe();
   }
   lighting();
-  const gen = new T.PMREMGenerator(renderer),
-    capture = new T.Scene();
-  capture.add(sky);
-  env = gen.fromScene(capture, 0.03, 0.1, 500, { size: 128 });
-  scene.environment = env.texture;
-  scene.add(sky);
-  gen.dispose();
   return {
     scene,
     land,
@@ -147,7 +161,8 @@ export function buildWorld(renderer, settings) {
       time.value += dt;
       if (settings.cycle) {
         settings.hour = (settings.hour + dt * 0.18) % 24;
-        lighting();
+        const delta = Math.abs(settings.hour - captured);
+        lighting(Math.min(delta, 24 - delta) < 0.72);
       }
       if (water && !eco) water.material.uniforms.time.value = time.value * 0.51;
       else if (water) waves.offset.set(time.value * 0.024, time.value * 0.011);
