@@ -22,10 +22,17 @@
 <label>Exposure<input id="exposure" type="range" min=".2" max="2" step=".01"></label>
 <label>Haze<input id="fog" type="range" min="0" max=".04" step=".001"></label>
 </details>
+<details open><summary>Colour & light</summary>
+<label>Bloom<input id="bloom" type="range" min="0" max="1" step=".01"></label>
+<label>Occlusion<input id="occlusion" type="range" min="0" max="1" step=".01"></label>
+<label>Saturation<input id="saturation" type="range" min="0" max="2" step=".01"></label>
+<label>Warmth<input id="warmth" type="range" min="-1" max="1" step=".01"></label>
+</details>
 <details id="land"><summary>Landscape</summary>
 <label>Seed<input id="seed" type="number" min="0" max="999999999"></label>
 <label>Resolution<select id="resolution"><option>160</option><option>320</option><option>480</option></select></label>
-<label>Brush<select id="mode"><option>Off</option><option>Raise</option><option>Lower</option><option>Smooth</option><option>Flatten</option><option>Paint</option></select></label>
+<label>Brush<select id="mode"><option>Off</option><option>Raise</option><option>Lower</option><option>Smooth</option><option>Flatten</option><option>Paint</option><option id="textureMode">Texture</option></select></label>
+<label id="layers">Material<select id="layer"><option value="0">Meadow</option><option value="1">Shore</option><option value="2">Rock</option><option value="3">Natural</option></select></label>
 <label>Radius<input type="range" id="radius" min="2" max="32" value="7"></label>
 <label>Strength<input type="range" id="strength" min=".25" max="6" value="2" step=".25"></label>
 <label>Pigment<input type="color" id="pigment" value="#648946"></label>
@@ -33,6 +40,6 @@
 <details open><summary>Camera</summary>
 <label>Fly speed<input id="speed" type="range" min="1" max="60"></label>
 <label>Lens FOV<input id="fov" type="range" min="28" max="100"></label>
-</details></aside></main>
+</details><details><summary>Performance</summary><pre id="profile">Sampling frames…</pre></details></aside></main>
 <div id="context" hidden></div><dialog id="console"><form method="dialog"><button>Close</button></form><pre id="log"></pre></dialog><footer><button id="consoleBtn">Console</button><b></b><span id="message">Ready</span><div class="spacer"></div><span>WebGL 2</span></footer>
 <script>/*app*/</script></body></html>

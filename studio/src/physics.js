@@ -11,17 +11,22 @@ export function simulation(p, land, nodes) {
     mass: 0,
     material: new C.Material({ friction: 0.82, restitution: 0.45 }),
   });
-  if (p.flat) floor.addShape(new C.Plane());
-  else {
+  if (p.flat && !p.edits.some((e) => !["Paint", "Texture"].includes(e.mode))) {
+    floor.addShape(new C.Plane());
+    floor.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+  } else {
     const n = p.resolution,
       pos = land.g.attributes.position;
     const data = Array.from({ length: n + 1 }, (_, i) =>
-      Array.from({ length: n + 1 }, (_, j) => pos.getY((n - j) * (n + 1) + i)),
+      Array.from({ length: n + 1 }, (_, j) => pos.getY(i * (n + 1) + j)),
     );
     floor.addShape(new C.Heightfield(data, { elementSize: 320 / n }));
-    floor.position.set(-160, 0, 160);
+    // Map heightfield axes to +Z, +X, +Y. Swapping rows/columns preserves
+    // the same triangle diagonal as PlaneGeometry, even on sculpted slopes.
+    floor.quaternion.set(-0.5, -0.5, -0.5, 0.5);
+    floor.position.set(-160, 0, -160);
   }
-  floor.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+
   world.addBody(floor);
   const bodies = [];
   for (const e of p.objects) {

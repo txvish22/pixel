@@ -1,13 +1,14 @@
 {
   "name": "pixel-studio",
   "productName": "Pixel",
-  "version": "0.6.1-preview",
+  "version": "0.7.0-preview",
   "private": true,
   "type": "module",
   "main": "main.cjs",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "build": "node build.mjs",
+    "postbuild": "node tests/graphics.mjs",
     "windows": "electron-packager dist Pixel --platform=win32 --arch=x64 --electron-version=45.7.0 --out=out --overwrite --icon=dist/pixel.ico --no-prune"
   },
   "devDependencies": {

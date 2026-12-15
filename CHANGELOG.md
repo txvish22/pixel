@@ -1,3 +1,9 @@
+# 0.7.0-preview
+
+Balanced and Ultra now composite linear HDR, ambient occlusion, bloom and valley mist before the final ACES display pass. Adjust Colour & light in the inspector. Landscape → Texture blends meadow, shore and rock maps on mountain scenes. Sculpted flat stages now collide with the player. Performance shows frame timing and draw totals. Exported games use the same rendering and adaptive resolution as the editor.
+
+Extract Pixel-Windows-x64.zip and run Pixel.exe, or extract Pixel-Web.zip and open index.html. Both run offline with WebGL 2. Windows builds are unsigned.
+
 # 0.6.1-preview
 
 Change time under Environment using the clock slider or Dawn, Noon, Dusk and Night. Manual changes pause the day cycle. Night adds stars, moving moonlight, cooler haze and lake reflections. Lighting now refreshes when the hour changes. Includes the 0.6.0 grass meshes, textured pines, mountain and shoreline materials.

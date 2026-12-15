@@ -61,11 +61,22 @@ export function terrain(settings) {
     grey = new T.Color(0x716e68),
     snow = new T.Color(0xe6eef1),
     sand = new T.Color(0xb29b75);
-  function rebuild() {
-    for (let i = 0; i < p.count; i++)
-      p.setY(i, flat ? 0 : base(p.getX(i), p.getZ(i)));
-    const paint = new Map();
-    for (const { mode, x, z, r, power, color, target } of edits) {
+  const splat = new T.BufferAttribute(new Float32Array(p.count * 3), 3);
+  g.setAttribute("splat", splat);
+  const original = Float32Array.from({ length: p.count }, (_, i) =>
+    flat ? 0 : base(p.getX(i), p.getZ(i)),
+  );
+  const paint = new Map();
+  let applied = 0;
+  function rebuild(append = false) {
+    if (!append || edits.length < applied) {
+      for (let i = 0; i < p.count; i++) p.setY(i, original[i]);
+      paint.clear();
+      splat.array.fill(0);
+      applied = 0;
+    }
+    for (; applied < edits.length; applied++) {
+      const { mode, x, z, r, power, color, target, layer } = edits[applied];
       const centre = Math.round((x + 160) / step),
         row = Math.round((z + 160) / step),
         d = Math.ceil(r / step);
@@ -80,6 +91,18 @@ export function terrain(settings) {
             w = smooth(clamp(1 - Math.hypot(p.getX(i) - x, p.getZ(i) - z) / r)),
             y = p.getY(i);
           if (!w) continue;
+          if (mode === "Texture") {
+            const alpha = clamp(power / 2) * w;
+            for (let channel = 0; channel < 3; channel++) {
+              const offset = 3 * i + channel;
+              splat.array[offset] = mix(
+                splat.array[offset],
+                Number(channel === layer),
+                alpha,
+              );
+            }
+            continue;
+          }
           if (mode === "Paint") {
             paint.set(i, [color, w]);
             continue;
@@ -101,6 +124,7 @@ export function terrain(settings) {
         }
       for (const [i, y] of changes) p.setY(i, y);
     }
+    splat.needsUpdate = true;
     p.needsUpdate = true;
     g.computeVertexNormals();
     g.computeBoundingSphere();

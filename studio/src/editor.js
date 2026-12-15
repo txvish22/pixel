@@ -1,3 +1,4 @@
+import { frameMonitor } from "./performance.js";
 import { clockLabel } from "./daylight.js";
 import { loadNature } from "./nature.js";
 import { workspace } from "./workspace.js";
@@ -31,7 +32,7 @@ const nav = controls(canvas),
   future = [];
 let p = template("Silvermere"),
   world,
-  scale = 1;
+  monitor;
 let game = null,
   releaseGame,
   initialHour;
@@ -59,6 +60,10 @@ const fields = [
   "hour",
   "cycle",
   "exposure",
+  "bloom",
+  "occlusion",
+  "saturation",
+  "warmth",
   "fog",
   "speed",
   "fov",
@@ -76,12 +81,11 @@ function rebuild() {
   world?.dispose();
   world = buildWorld(renderer, p);
   ui.refresh();
-  scale =
-    p.quality === "Eco"
-      ? 0.74
-      : p.quality === "Ultra"
-        ? Math.min(1.5, devicePixelRatio)
-        : 1;
+  $("textureMode").disabled = !!p.flat;
+  if (p.flat && $("mode").value === "Texture") $("mode").value = "Off";
+  $("layers").style.display = $("mode").value === "Texture" ? "flex" : "none";
+  monitor = frameMonitor(renderer, p);
+  for (const k of ["bloom", "occlusion"]) $(k).disabled = !world.effects;
   sync();
 }
 function checkpoint() {
@@ -248,9 +252,10 @@ function brush(e, begin) {
     r,
     power: +$("strength").value,
     color: $("pigment").value,
+    layer: +$("layer").value,
     target: stroke.target,
   });
-  world.land.rebuild();
+  world.land.rebuild(true);
 }
 canvas.addEventListener("pointerdown", (e) => {
   if (!game && !e.button) brush(e, true);
@@ -267,46 +272,53 @@ canvas.addEventListener("lostpointercapture", () => {
   }
 });
 $("mode").onchange = () => {
+  $("layers").style.display = $("mode").value === "Texture" ? "flex" : "none";
   ring.visible = false;
   canvas.focus();
 };
-let start = performance.now(),
-  prev = start,
-  count = 0;
+let prev = performance.now();
 function frame(now) {
   const dt = Math.min(0.08, (now - prev) / 1000);
   prev = now;
-  const w = Math.max(1, Math.round(canvas.clientWidth * scale)),
-    h = Math.max(1, Math.round(canvas.clientHeight * scale));
-  if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
-  if (game) game.tick(dt, w / h);
+  const aspect = monitor.begin(now, canvas.clientWidth, canvas.clientHeight);
+  if (game) game.tick(dt, aspect);
   else {
     nav.tick(dt, p);
     ui.tick();
   }
   world.update(dt);
-  renderer.render(world.scene, game?.camera ?? nav.camera);
+  world.render(game?.camera ?? nav.camera);
   if (p.cycle) {
     $("hour").value = p.hour;
     $("clock").textContent = clockLabel(p.hour);
   }
-  count++;
-  if (now - start > 1000) {
-    const ms = (now - start) / count;
+  const stats = monitor.end(now);
+  if (stats) {
+    const { fps, ms, p95, scale, calls, triangles, textures, geometries } =
+      stats;
     $("stats").textContent =
-      (1000 / ms).toFixed(1) +
-      " fps · " +
+      fps.toFixed(1) +
+      " fps  ·  " +
       ms.toFixed(1) +
-      " ms · " +
-      renderer.info.render.calls +
-      " draws";
-    if (p.quality === "Balanced")
-      scale = Math.min(
-        1,
-        Math.max(0.65, scale + (ms > 24 ? -0.08 : ms < 17 ? 0.04 : 0)),
-      );
-    start = now;
-    count = 0;
+      " ms  ·  " +
+      Math.round(scale * 100) +
+      "%";
+    $("profile").textContent =
+      "P95 interval  " +
+      p95.toFixed(1) +
+      " ms\n" +
+      canvas.width +
+      " × " +
+      canvas.height +
+      " px\n" +
+      calls +
+      " draws  ·  " +
+      Math.round(triangles / 1000) +
+      "k tris\n" +
+      textures +
+      " textures  ·  " +
+      geometries +
+      " meshes";
   }
   requestAnimationFrame(frame);
 }

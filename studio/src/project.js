@@ -1,6 +1,8 @@
+const grading = { bloom: 0.16, occlusion: 0.7, saturation: 1.02, warmth: 0.08 };
 export function fresh() {
   return {
     format: 1,
+    ...grading,
     gravity: 15,
     controller: "First person",
     layout: "WASD",
@@ -36,10 +38,23 @@ export function decode(text) {
   for (const e of p.edits)
     if (
       ![e.x, e.z, e.r, e.power, e.target].every(Number.isFinite) ||
+      !["Raise", "Lower", "Paint", "Flatten", "Smooth", "Texture"].includes(
+        e.mode,
+      ) ||
+      (e.mode === "Texture" && (p.flat || ![0, 1, 2, 3].includes(e.layer))) ||
       e.r > 32 ||
       e.r < 1
     )
       throw Error("Invalid brush");
+  for (const [k, value] of Object.entries(grading)) {
+    p[k] ??= value;
+    if (
+      !Number.isFinite(p[k]) ||
+      p[k] < (k === "warmth" ? -1 : 0) ||
+      p[k] > (k === "saturation" ? 2 : 1)
+    )
+      throw Error("Invalid " + k);
+  }
   p.gravity ??= 15;
   p.controller ??= "First person";
   p.layout ??= "WASD";

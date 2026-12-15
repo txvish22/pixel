@@ -1,3 +1,4 @@
+import { film } from "./film.js";
 import { daylight } from "./daylight.js";
 import { mountains, surface } from "./nature.js";
 import * as T from "three";
@@ -32,6 +33,7 @@ export function buildWorld(renderer, settings) {
     sky = atmosphere(time, dir, moon);
   const light = new T.DirectionalLight(),
     hemi = new T.HemisphereLight(0xc3deff, 0x857357, 1);
+  const pipeline = film(renderer, settings, light, dir);
   const land = terrain(settings);
   soil ??= relief();
   soil.userData.shared = true;
@@ -82,7 +84,8 @@ export function buildWorld(renderer, settings) {
   scatter();
   if (!flat) {
     waves ??= relief(true);
-    water = eco
+    waves.userData.shared = true;
+    water = !pipeline.effects
       ? new T.Mesh(
           new T.PlaneGeometry(320, 320),
           new T.MeshStandardMaterial({
@@ -103,7 +106,7 @@ export function buildWorld(renderer, settings) {
         });
     water.rotation.x = -Math.PI / 2;
     scene.add(water);
-    if (!eco) {
+    if (pipeline.effects) {
       water.material.uniforms.size.value = 6;
       water.material.fragmentShader = water.material.fragmentShader.replace(
         "vec3 outgoingLight = albedo;",
@@ -142,7 +145,7 @@ export function buildWorld(renderer, settings) {
     scene.fog.density = settings.fog * (1 + 0.21 * night);
     scene.environmentIntensity = 0.09 + 0.32 * day;
     renderer.toneMappingExposure = settings.exposure * (1 + 0.34 * night);
-    if (water && !eco) {
+    if (water && pipeline.effects) {
       const u = water.material.uniforms;
       u.sunDirection.value = light.position.clone().normalize();
       u.sunColor.value.copy(light.color).multiplyScalar(0.24 * night + day);
@@ -156,6 +159,10 @@ export function buildWorld(renderer, settings) {
     land,
     ground,
     scatter,
+    effects: pipeline.effects,
+    render(camera) {
+      pipeline.render(scene, camera);
+    },
     lighting,
     update(dt) {
       time.value += dt;
@@ -164,11 +171,13 @@ export function buildWorld(renderer, settings) {
         const delta = Math.abs(settings.hour - captured);
         lighting(Math.min(delta, 24 - delta) < 0.72);
       }
-      if (water && !eco) water.material.uniforms.time.value = time.value * 0.51;
+      if (water && pipeline.effects)
+        water.material.uniforms.time.value = time.value * 0.51;
       else if (water) waves.offset.set(time.value * 0.024, time.value * 0.011);
     },
     dispose() {
       water?.material.uniforms?.mirrorSampler.value.renderTarget?.dispose();
+      pipeline.dispose();
       light.shadow.dispose();
       env.dispose();
       dispose(scene);

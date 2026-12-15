@@ -155,7 +155,7 @@ export function mountains(m) {
   if (!library.grass_path_2) return;
   const layers = ["grass_path_2", "coast_sand_rocks_02", "rocky_terrain_02"];
   m.onBeforeCompile = (shader) => {
-    let pars = "varying vec3 pixelSurface;\n";
+    let pars = "varying vec3 painted; varying vec3 pixelSurface;\n";
     for (const [i, key] of layers.entries())
       for (const map of ["Diffuse", "arm", "nor_gl"]) {
         const uniform = map + i;
@@ -163,10 +163,10 @@ export function mountains(m) {
         pars += "uniform sampler2D " + uniform + ";\n";
       }
     shader.vertexShader =
-      "varying vec3 pixelSurface;\n" +
+      "attribute vec3 splat; varying vec3 painted; varying vec3 pixelSurface;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\npixelSurface=vec3(position.xz,position.y);",
+        "#include <begin_vertex>\npainted=splat;pixelSurface=vec3(position.xz,position.y);",
       );
     shader.fragmentShader =
       pars +
@@ -184,10 +184,14 @@ export function mountains(m) {
  vec2 uvB=uvA*.74;
  vec2 uvC=mat2(.54,.24,-.24,.54)*uvA+altitude*vec2(.047,.035);
  vec3 weights=vec3((1.-beach)*(1.-cliff),beach*(1.-cliff),cliff);
+ float coverage=clamp(painted.r+painted.g+painted.b,0.,1.);
+ weights=weights*(1.-coverage)+painted;
+ ice*=1.-coverage;
  vec3 albedo=texture2D(Diffuse0,uvA).rgb*weights.x+texture2D(Diffuse1,uvB).rgb*weights.y+texture2D(Diffuse2,uvC).rgb*weights.z;
  vec3 packedPx=texture2D(arm0,uvA).rgb*weights.x+texture2D(arm1,uvB).rgb*weights.y+texture2D(arm2,uvC).rgb*weights.z;
  vec3 micro=texture2D(nor_gl0,uvA).xyz*weights.x+texture2D(nor_gl1,uvB).xyz*weights.y+texture2D(nor_gl2,uvC).xyz*weights.z;
  diffuseColor.rgb*=mix(clamp(albedo*4.2+.23,.28,1.72),vec3(1.),ice);
+ diffuseColor.rgb=mix(diffuseColor.rgb,albedo*1.55,coverage);
  diffuseColor.rgb*=mix(.47,1.,packedPx.r);
  `,
         )

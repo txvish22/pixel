@@ -1,0 +1,86 @@
+import { Vec3 } from "cannon-es";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { terrain } from "../src/terrain.js";
+import { template } from "../src/templates.js";
+import { decode } from "../src/project.js";
+import { simulation } from "../src/physics.js";
+import { frameMonitor } from "../src/performance.js";
+
+const brush = {
+  mode: "Texture",
+  x: 0,
+  z: 0,
+  r: 5,
+  power: 2,
+  target: 0,
+  layer: 2,
+};
+test("material strokes blend in order, erase and replay without changing heights", () => {
+  const p = template("Silvermere");
+  p.resolution = 160;
+  const land = terrain(p),
+    center = (161 * 161 - 1) / 2,
+    h = land.height(0, 0);
+  const splat = land.g.attributes.splat;
+  p.edits.push(brush);
+  land.rebuild(true);
+  assert.equal(splat.getZ(center), 1);
+  p.edits.push({ ...brush, layer: 0, power: 1 });
+  land.rebuild(true);
+  assert.equal(splat.getX(center), 0.5);
+  assert.equal(splat.getZ(center), 0.5);
+  assert.deepEqual(
+    splat.array,
+    terrain(decode(JSON.stringify(p))).g.attributes.splat.array,
+  );
+  p.edits.push({ ...brush, layer: 3 });
+  land.rebuild(true);
+  assert.equal(splat.getX(center) + splat.getZ(center), 0);
+  assert.equal(land.height(0, 0), h);
+  p.edits.push({ ...brush, layer: 4 });
+  assert.throws(() => decode(JSON.stringify(p)));
+});
+test("sculpting a flat stage changes collision and follows both triangle halves", () => {
+  const p = template("Blank");
+  p.edits.push({ ...brush, mode: "Raise", z: 6, power: 3, r: 7 });
+  const land = terrain(p),
+    sim = simulation(p, land, new Map());
+  const floor = sim.world.bodies[0],
+    shape = floor.shapes[0];
+  for (const [x, z] of [
+    [0.2, 6.1],
+    [1.7, 7.1],
+    [-2.1, 6.6],
+  ]) {
+    const local = floor.pointToLocalFrame(new Vec3(x, 0, z));
+    assert.ok(
+      Math.abs(shape.getHeightAt(local.x, local.y, true) - land.height(x, z)) <
+        1e-5,
+    );
+  }
+  for (let i = 0; i < 90; i++) sim.advance(1 / 60, 0, 0, false);
+  assert.ok(sim.player.position.y > 3.3);
+});
+test("legacy grading defaults, percentile timing and adaptive scale", () => {
+  const p = template("Blank");
+  delete p.bloom;
+  assert.ok(decode(JSON.stringify(p)).bloom > 0);
+  const renderer = {
+    info: { reset() {}, render: { calls: 60 }, memory: {} },
+    domElement: {},
+    setSize(w, h) {
+      this.domElement = { width: w, height: h };
+    },
+  };
+  const monitor = frameMonitor(renderer, p);
+  let sample;
+  for (let i = 0; i <= 25; i++) {
+    monitor.begin(i * 40, 800, 400);
+    sample = monitor.end(i * 40);
+  }
+  assert.equal(sample.fps, 25);
+  assert.equal(sample.p95, 40);
+  monitor.begin(1040, 800, 400);
+  assert.equal(renderer.domElement.width, 744);
+});

@@ -6,7 +6,7 @@ Use right drag to look, Alt + right drag to orbit, middle drag to pan and the wh
 
 Drag an asset into the viewport for ground placement. Clicking it places it in front of the perspective camera. Use a self-contained model under 32 MiB. External glTF resources and OBJ companion files are unsupported. Load textures via Override material. Displacement depends on the mesh subdivision. Scene-wide terrain and procedural ground cover are generated layers. Use Landscape to change them. Place separate trees and rocks for individual editing. A brush stroke replays in world coordinates on resolution changes. Existing placed objects keep their positions.
 
-The editor keeps a project data model and builds a separate Three.js hierarchy. The workspace owns selection and transform handles. The geometry factory merges static parts by material, reuses generated geometry per refresh and distributes vegetation in instanced LOD cells. Terrain is a finite 320-unit square. Balanced adjusts pixel density using recent frame times. The profiler reports rendered frames and final-pass draw calls. Measured frame times depend heavily on the GPU.
+The editor keeps a project data model and builds a separate Three.js hierarchy. The workspace owns selection and transform handles. The geometry factory merges static parts by material, reuses generated geometry per refresh and distributes vegetation in instanced LOD cells. Terrain is a finite 320-unit square. Balanced adjusts pixel density using recent frame times. The profiler reports rendered frames and draw calls across passes. Measured frame times depend heavily on the GPU.
 
 ## Runtime and export
 
@@ -19,3 +19,11 @@ The editor uses the same runtime as exported players. Editor changes stay in the
 ## Environment
 
 Drag the hour slider for a live lighting preview. Releasing it refreshes the image-based lighting and saves one undo step. Selecting Dawn, Noon, Dusk or Night pauses automatic cycling. During automatic cycles, solar, lunar and water lighting change each frame. The reflection environment is recaptured at intervals to limit GPU cost. The sky is artistic and does not simulate astronomical positions for a particular location.
+
+## Rendering and terrain
+
+Use Landscape → Texture on a mountain scene. Choose Meadow, Shore, Rock or Natural to blend back to automatic slope shading. Strength controls opacity up to 2. Paint is still available for tint. Strokes replay in world coordinates, and the player collides with sculpted flat projects. A brush changes the surface under an object without moving the object.
+
+Balanced and Ultra use screen-space occlusion, quarter-size separable bloom and 16-bit floating point colour when EXT_color_buffer_float is available. Eco skips those effects, shadows and planar reflections. All modes use multisampling where supported, a saturation and warmth adjustment, ACES and a depth-integrated exponential mist layer. Mist approximates single scattering without shadowed light shafts. The environment is a filtered procedural HDR sky. No external HDRI importer is included.
+
+Performance samples frame intervals and the latest frame's renderer counters across passes. P95 means 95% of sampled intervals were at or below that value. These intervals include UI work and scheduling. Balanced adapts resolution between 65 and 100 percent. Test a release locally with PIXEL_CHROME set to your Chrome executable and run npm run build. GitHub Actions runs the same offline rendering check before packaging.

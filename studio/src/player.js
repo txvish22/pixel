@@ -1,3 +1,4 @@
+import { frameMonitor } from "./performance.js";
 import { loadNature } from "./nature.js";
 import * as T from "three";
 import { decode } from "./project.js";
@@ -11,6 +12,7 @@ async function start() {
     hud = document.querySelector("#hud");
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.toneMapping = T.ACESFilmicToneMapping;
+  const monitor = frameMonitor(renderer, p);
   const world = buildWorld(renderer, p),
     objects = instances(world, p, console.warn);
   await objects.ready;
@@ -21,11 +23,10 @@ async function start() {
   function frame(t) {
     const dt = Math.max(0, Math.min(0.08, (t - last) / 1000));
     last = t;
-    if (canvas.width !== innerWidth || canvas.height !== innerHeight)
-      renderer.setSize(innerWidth, innerHeight, false);
-    game.tick(dt, innerWidth / innerHeight);
+    game.tick(dt, monitor.begin(t, innerWidth, innerHeight));
     world.update(dt);
-    renderer.render(world.scene, game.camera);
+    world.render(game.camera);
+    monitor.end(t);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
