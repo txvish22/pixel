@@ -144,3 +144,30 @@ test("shoreline depth follows edits on the same terrain grid", () => {
   assert.ok(pixels[i] < before);
   bank.dispose();
 });
+
+import { maskLevels } from "../src/compression.js";
+test("BC1 masks encode all four indices and complete the mip tail", () => {
+  const input = Uint8Array.from(
+    { length: 16 },
+    (_, i) => [255, 0, 170, 85][i % 4],
+  );
+  const mips = maskLevels(input, 4, 4);
+  assert.deepEqual(
+    mips.map((m) => m.width),
+    [4, 2, 1],
+  );
+  assert.deepEqual([...mips[0].data], [224, 7, 0, 0, 228, 228, 228, 228]);
+  for (const m of mips) assert.equal(m.data.length, 8);
+  assert.equal(maskLevels(new Uint8Array(64), 8, 8)[0].data.length, 32);
+});
+
+import { samplingRun } from "../src/performance.js";
+test("frame timing discards warmup, keeps real intervals and records P95", () => {
+  const step = samplingRun();
+  let result;
+  for (let ms = 0; ms <= 11500; ms += 20) result = step(ms);
+  assert.equal(result.fps, 50);
+  assert.equal(result.frames, 500);
+  assert.equal(result.seconds, 10);
+  assert.equal(result.p95, 20);
+});

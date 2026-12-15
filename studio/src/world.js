@@ -168,8 +168,8 @@ export function buildWorld(renderer, settings) {
     scene.fog.density = settings.fog * (1 + 0.21 * night);
     scene.environmentIntensity = 0.09 + 0.32 * day;
     if (settings.woodland) {
-      hemi.intensity *= 0.57;
-      scene.environmentIntensity *= 0.43;
+      hemi.intensity *= 0.78;
+      scene.environmentIntensity *= 0.58;
       scene.fog.color.lerp(new T.Color(0x9b9675), day * 0.66);
     }
     const cloud = climate.cover.value;

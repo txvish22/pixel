@@ -234,14 +234,14 @@ export function broadleaf(seed, silver, low, time = { value: 0 }) {
       tint,
       j,
     );
-    for (let k = 0; k < (low ? 3 : 7); k++) {
+    for (let k = 0; k < (low ? 2 : 5); k++) {
       const a = angle + k * 2.4,
         origin = mid.clone().lerp(end, rnd());
       const tip = origin.clone().add(radial(a, 0.8 + rnd(), rnd() * 1.2));
       if (!low) limb(wood, [origin, tip], [0.034, 0.007], 5, tint, k);
-      for (let h = 0; h < (low ? 3 : 5); h++) {
+      for (let h = 0; h < (low ? 2 : 3); h++) {
         const bearing = a + h * 2.4;
-        const size = (low ? 2.55 : 1.65) * (0.74 + rnd() * 0.54);
+        const size = (low ? 1.87 : 1.22) * (0.74 + rnd() * 0.54);
         const across = radial(
           bearing + 1.571,
           0.49 * size,

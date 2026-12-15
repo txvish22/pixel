@@ -1,3 +1,9 @@
+# 0.8.2-preview
+
+Thinner crowns open sunlit gaps over the trail. Bark, haze, undergrowth and the forest camera are tuned for the new lighting. Pine and grass opacity maps use BC1 compression on S3TC devices. Use Performance → Measure 10 seconds for a local timing report. The regression suite now walks the full path to the pier.
+
+Extract Pixel-Windows-x64.zip and run Pixel.exe, or extract Pixel-Web.zip and open index.html. Both run offline with WebGL 2. Windows builds are unsigned.
+
 # 0.8.1-preview
 
 The startup camera now uses the saved Fern Hollow composition. The trail leads to a walkable pier and two lakeside lodges. Set Weather to Clear, Overcast, Rain or Snow and use the terrain brush to move the shoreline. Balanced refreshes the planar reflection on alternate frames. Water depth comes from the edited terrain.

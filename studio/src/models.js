@@ -325,7 +325,7 @@ export function generate(kind, time) {
       transparent: c === glass && kind === "Pavilion",
       opacity: 0.27,
       emissive: c === glow ? (kind === "Lodge" ? 0xff9a42 : glow) : 0,
-      emissiveIntensity: kind === "Lodge" ? 1.7 : 1,
+      emissiveIntensity: kind === "Lodge" ? 0.52 : 1,
     });
     if (c === wood || c === 0xbb9273 || c === 0xa67c5b)
       surface(m, "brown_planks_03");

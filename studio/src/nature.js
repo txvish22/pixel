@@ -1,9 +1,10 @@
+import { compressMask } from "./compression.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { random } from "./terrain.js";
 const library = {},
   grasses = [];
-export async function loadNature() {
+export async function loadNature(renderer) {
   const data = JSON.parse(document.getElementById("surfaces").textContent),
     loader = new T.TextureLoader();
   const jobs = [];
@@ -13,6 +14,8 @@ export async function loadNature() {
       if (key.endsWith(".bin") || key.endsWith(".gltf")) continue;
       jobs.push(
         loader.loadAsync(url).then((tex) => {
+          if (key === "alpha")
+            tex = compressMask(renderer, tex, name === "pine_tree_01");
           tex.wrapS = tex.wrapT = T.RepeatWrapping;
           tex.userData.shared = true;
           tex.anisotropy = 4;
@@ -235,6 +238,15 @@ export function barkMaps(silver) {
     float greyBark=dot(diffuseColor.rgb,vec3(.3,.55,.15));
     diffuseColor.rgb=vec3(.92,.91,.83)*(.17+smoothstep(.0,.24,greyBark)*.45);
    `,
+      );
+    };
+  else
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <map_fragment>",
+        `
+     #include <map_fragment>
+     diffuseColor.rgb=min(diffuseColor.rgb*2.45+vec3(.036,.021,.013),vec3(.66));`,
       );
     };
   return m;

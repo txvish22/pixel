@@ -133,7 +133,7 @@ export function forest(height, seed, quality, time, woodland = false) {
       if (
         y < (rock ? -0.68 : 0.63) ||
         y > (pine ? 18 : 11) ||
-        (!rock && Math.abs(x) < 4 && z > 14) ||
+        (!rock && Math.abs(x) < (woodland ? 1.25 : 4) && z > 14) ||
         (pine && z > 11 && Math.abs(x) < 12)
       )
         continue;

@@ -104,3 +104,15 @@ test("pause freezes player, triggers and movement until resumed", () => {
   assert.notDeepEqual(game.sim.player.position, pos);
   game.dispose();
 });
+
+test("Fern Hollow walk from spawn crosses both deck sections", () => {
+  const { game, models } = start(template("Fern Hollow"));
+  game.key("KeyW", true);
+  for (let i = 0; i < 416; i++) {
+    game.tick(1 / 60, 1.6);
+    if (i > 245) assert.ok(Math.abs(game.sim.player.position.y - 1.19) < 0.09);
+  }
+  assert.ok(game.sim.player.position.z < 4);
+  game.dispose();
+  models.dispose();
+});

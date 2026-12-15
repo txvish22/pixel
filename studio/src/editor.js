@@ -1,4 +1,4 @@
-import { frameMonitor } from "./performance.js";
+import { frameMonitor, samplingRun } from "./performance.js";
 import { clockLabel } from "./daylight.js";
 import { loadNature } from "./nature.js";
 import { workspace } from "./workspace.js";
@@ -86,6 +86,7 @@ function rebuild() {
   $("textureMode").disabled = !!p.flat;
   if (p.flat && $("mode").value === "Texture") $("mode").value = "Off";
   $("layers").style.display = $("mode").value === "Texture" ? "flex" : "none";
+  cancelRun();
   monitor = frameMonitor(renderer, p);
   for (const k of ["bloom", "occlusion", "shafts"])
     $(k).disabled = !world.effects;
@@ -279,6 +280,28 @@ $("mode").onchange = () => {
   ring.visible = false;
   canvas.focus();
 };
+let measure, recording;
+function cancelRun() {
+  if (!measure) return;
+  measure = null;
+  $("measurement").textContent =
+    "Recording stopped because the viewport changed.";
+  $("measure").disabled = false;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) cancelRun();
+});
+window.addEventListener("resize", cancelRun);
+$("measure").onclick = () => {
+  measure = samplingRun();
+  $("measure").disabled = true;
+  $("saveSample").hidden = true;
+  $("measurement").textContent =
+    "Warming up, then recording 10 s. Fly around the viewport.";
+  canvas.focus();
+};
+$("saveSample").onclick = () =>
+  download("Pixel-frame-times.json", JSON.stringify(recording, null, 2));
 let prev = performance.now();
 function frame(now) {
   const dt = Math.min(0.08, (now - prev) / 1000);
@@ -295,6 +318,28 @@ function frame(now) {
   if (p.cycle) {
     $("hour").value = p.hour;
     $("clock").textContent = clockLabel(p.hour);
+  }
+  const result = measure?.(now);
+  if (result) {
+    recording = {
+      scene: p.name,
+      version: __VERSION__,
+      quality: p.quality,
+      weather: p.weather,
+      viewport: [canvas.clientWidth, canvas.clientHeight],
+      finalResolution: [canvas.width, canvas.height],
+      ...result,
+    };
+    $("measurement").textContent =
+      result.fps.toFixed(1) +
+      " fps · " +
+      result.p95.toFixed(1) +
+      " ms P95 · " +
+      result.frames +
+      " frames";
+    $("measure").disabled = false;
+    $("saveSample").hidden = false;
+    measure = null;
   }
   const stats = monitor.end(now);
   if (stats) {
@@ -322,12 +367,12 @@ function frame(now) {
       textures +
       " textures  ·  " +
       geometries +
-      " meshes";
+      " geometries";
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(async () => {
-  await loadNature();
+  await loadNature(renderer);
   nav.reset(p.eye, p.aim);
   rebuild();
   canvas.focus();
@@ -361,6 +406,7 @@ $("pause").onclick = () => {
 $("play").onclick = () => {
   if (game) return stop();
   if (!ui.ready) return message("Models are still loading");
+  cancelRun();
   initialHour = p.hour;
   $("pause").hidden = false;
   $("pause").textContent = "Pause";

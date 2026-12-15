@@ -52,3 +52,27 @@ export function frameMonitor(renderer, settings) {
     },
   };
 }
+
+// Time a continuous run in the user's actual viewport. Discard startup frames
+// and abort on a hidden tab rather than reporting idle time as rendering cost.
+export function samplingRun() {
+  let previous,
+    start,
+    samples = [];
+  return function measure(now) {
+    start ??= now;
+    if (now - start < 1500) return;
+    if (previous !== undefined && now > previous) samples.push(now - previous);
+    previous = now;
+    if (now - start < 11500 || samples.length < 2) return;
+    const elapsed = samples.reduce((a, b) => a + b, 0);
+    const ordered = samples.slice().sort((a, b) => a - b);
+    return {
+      frames: samples.length,
+      seconds: elapsed / 1000,
+      fps: (samples.length * 1000) / elapsed,
+      p95: ordered[Math.ceil(ordered.length * 0.95) - 1],
+      intervalsMs: samples,
+    };
+  };
+}

@@ -6,12 +6,12 @@ import { instances } from "./assets.js";
 import { buildWorld } from "./world.js";
 import { runtime, bindGame } from "./runtime.js";
 async function start() {
-  await loadNature();
   const p = decode(document.querySelector("#project").textContent),
     canvas = document.querySelector("canvas"),
     hud = document.querySelector("#hud");
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.toneMapping = T.ACESFilmicToneMapping;
+  await loadNature(renderer);
   const monitor = frameMonitor(renderer, p);
   const world = buildWorld(renderer, p),
     objects = instances(world, p, console.warn);

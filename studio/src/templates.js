@@ -29,18 +29,18 @@ export function template(name) {
   if (name === "Fern Hollow") {
     Object.assign(p, {
       woodland: true,
-      hour: 15.35,
-      fog: 0.0105,
-      shafts: 0.58,
-      bloom: 0.19,
+      hour: 13.24,
+      fog: 0.0064,
+      shafts: 0.88,
+      bloom: 0.09,
       saturation: 0.94,
-      warmth: 0.23,
+      warmth: 0.13,
       exposure: 1.21,
       fov: 59,
     });
     const ground = glenHeight(p.seed, field(p.seed));
     p.eye = [0, ground(0, 34) + 1.46, 34];
-    p.aim = [-0.6, ground(0, 34) + 1.64, 23];
+    p.aim = [-0.6, ground(0, 34) + 2.38, 23];
     const spawn = put("Fern", 0, ground(0, 34), 34, 0, 0.14);
     spawn.action = "Spawn";
     spawn.name = "Trailhead";
@@ -48,11 +48,11 @@ export function template(name) {
       ["Beech", -4.1, 29, 30, 1.12],
       ["Aspen", -3.4, 30, 260, 0.93],
       ["Beech", 4.3, 28.8, 25, 1.17],
-      ["Aspen", 3.25, 28, 110, 0.86],
+      ["Aspen", 2.8, 28, 110, 0.84],
       ["Beech", -6.7, 25, 225, 0.89],
       ["Aspen", 4.65, 22, 165, 1],
-      ["Windfall", -3.48, 28.6, -8, 0.91],
-      ["Rock", 1.45, 31, 10, 0.86],
+      ["Windfall", -3.46, 28.6, -8, 0.85],
+      ["Rock", 1.71, 31.12, 10, 1.05],
       ["Rock", -1.54, 28.34, 13, 0.75],
       ["Rock", 2.3, 30, 34, 0.34],
       ["Bracken", -2.05, 30.9, 40, 0.94],

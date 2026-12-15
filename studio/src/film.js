@@ -81,13 +81,13 @@ void main(){
     float integral=abs(falloff)<.001 ? 1. : (1.-exp(-falloff))/falloff;
     float depth=density*length(ray)*min(2.,integral*exp(clamp(-eyeWorld[3].y*.065,-10.,3.)));
     float mu=dot(normalize(ray),sun);
-    float scatter=(.18+.24*mu*mu)+.55*pow(max(mu,0.),12.);
+    float scatter=(.09+.14*mu*mu)+.38*pow(max(mu,0.),12.);
     rgb=mix(rgb,hazeTint+lightTint*scatter*sunPower*.21,1.-exp(-depth*.62));
   }
   #if STEPS > 0
   vec3 viewRay=mat3(eyeWorld)*p;
   float facing=max(0.,dot(normalize(viewRay),sun));
-  float phase=.14+.86*pow(facing,5.);
+  float phase=.06+.65*pow(facing,5.);
   if(shafts>0.&&density>0.)rgb+=lightTint*sunPower*phase*density*shaftsLit(viewRay)*shafts;
   #endif
   rgb+=texture2D(glow,st).rgb*bloom;
