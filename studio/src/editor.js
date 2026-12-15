@@ -30,7 +30,7 @@ const nav = controls(canvas),
   ray = new T.Raycaster(),
   past = [],
   future = [];
-let p = template("Silvermere"),
+let p = template("Fern Hollow"),
   world,
   monitor;
 let game = null,
@@ -60,6 +60,7 @@ const fields = [
   "hour",
   "cycle",
   "exposure",
+  "shafts",
   "bloom",
   "occlusion",
   "saturation",
@@ -85,7 +86,8 @@ function rebuild() {
   if (p.flat && $("mode").value === "Texture") $("mode").value = "Off";
   $("layers").style.display = $("mode").value === "Texture" ? "flex" : "none";
   monitor = frameMonitor(renderer, p);
-  for (const k of ["bloom", "occlusion"]) $(k).disabled = !world.effects;
+  for (const k of ["bloom", "occlusion", "shafts"])
+    $(k).disabled = !world.effects;
   sync();
 }
 function checkpoint() {

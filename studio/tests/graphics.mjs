@@ -54,6 +54,16 @@ function probe() {
           throw Error("Blank viewport");
       }
       check();
+      const preview = document.createElement("canvas");
+      preview.width = 640;
+      preview.height = Math.round((640 * screen.height) / screen.width);
+      preview
+        .getContext("2d")
+        .drawImage(screen, 0, 0, preview.width, preview.height);
+      const capture = document.createElement("output");
+      capture.id = "viewport-sample";
+      capture.textContent = preview.toDataURL("image/jpeg", 0.76).split(",")[1];
+      document.body.append(capture);
       document.querySelector('[data-time="0"]').click();
       await frame();
       if ($("clock").textContent !== "00:00") throw Error("Clock failed");
@@ -108,6 +118,12 @@ if (process.env.GITHUB_ACTIONS === "true" || process.env.PIXEL_CHROME) {
     );
     const result = dom.match(/<output id="check">([\s\S]*?)<\/output>/)?.[1];
     assert.equal(result, "PASS", "Offline render check failed: " + result);
+    const jpeg = dom.match(
+      /<output id="viewport-sample">([a-zA-Z0-9+/=]+)<\/output>/,
+    )?.[1];
+    if (jpeg)
+      for (const part of jpeg.match(/.{1,2500}/g))
+        console.log("Viewport JPEG " + part);
     console.log("WebGL passed: editor, night, play, stop, Eco");
   } finally {
     rmSync(temp, { recursive: true, force: true, maxRetries: 3 });

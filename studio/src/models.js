@@ -1,9 +1,14 @@
+import { broadleaf, windfall, bracken } from "./botany.js";
 import { plant, surface } from "./nature.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { foliage } from "./forest.js";
 export const kinds = [
+  "Beech",
+  "Aspen",
+  "Windfall",
+  "Bracken",
   "Pine",
   "Fern",
   "Grass",
@@ -33,7 +38,16 @@ const steel = 0x31363a,
   gold = 0xd49a46,
   glass = 0x517182,
   glow = 0xffeac0;
-export function generate(kind) {
+export function generate(kind, time) {
+  if (kind === "Beech" || kind === "Aspen")
+    return broadleaf(
+      kind === "Beech" ? 513 : 369,
+      kind === "Aspen",
+      false,
+      time,
+    );
+  if (kind === "Windfall") return windfall();
+  if (kind === "Bracken") return bracken();
   const imported = plant(kind, kind === "Grass" ? 2 : 1);
   if (imported) return imported;
   const group = new T.Group(),

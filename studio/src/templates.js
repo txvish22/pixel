@@ -1,6 +1,7 @@
 import { fresh } from "./project.js";
-import { field } from "./terrain.js";
+import { field, glenHeight, trail, random } from "./terrain.js";
 export const templates = [
+  "Fern Hollow",
   "Silvermere",
   "Meridian Ave",
   "Courtyard House",
@@ -25,6 +26,62 @@ export function template(name) {
     p.objects.push(object);
     return object;
   };
+  if (name === "Fern Hollow") {
+    Object.assign(p, {
+      woodland: true,
+      hour: 15.35,
+      fog: 0.0105,
+      shafts: 0.58,
+      bloom: 0.19,
+      saturation: 0.94,
+      warmth: 0.23,
+      exposure: 1.21,
+      fov: 59,
+    });
+    const ground = glenHeight(p.seed, field(p.seed));
+    p.eye = [0, ground(0, 34) + 1.55, 34];
+    p.aim = [-0.6, ground(0, 34) + 2.44, 23];
+    const spawn = put("Fern", 0, ground(0, 34), 34, 0, 0.14);
+    spawn.action = "Spawn";
+    spawn.name = "Trailhead";
+    for (const [kind, x, z, a, size] of [
+      ["Beech", -4.1, 29, 30, 1.12],
+      ["Aspen", -3.4, 30, 260, 0.93],
+      ["Beech", 4.3, 28.8, 25, 1.17],
+      ["Aspen", 3.25, 28, 110, 0.86],
+      ["Beech", -6.7, 25, 225, 0.89],
+      ["Aspen", 4.65, 22, 165, 1],
+      ["Windfall", -2.25, 28.6, -8, 0.91],
+      ["Rock", 0.85, 31, 10, 0.86],
+      ["Rock", -1.54, 28.34, 13, 0.75],
+      ["Rock", 2.3, 30, 34, 0.34],
+      ["Bracken", -2.05, 30.9, 40, 0.94],
+      ["Bracken", -1.6, 30.2, 165, 0.7],
+      ["Bracken", -1.8, 28, 35, 0.93],
+      ["Bracken", 2.65, 29.8, 91, 0.83],
+    ]) {
+      const e = put(
+        kind,
+        x,
+        ground(x, z) - (kind === "Rock" ? 0.2 : 0.03),
+        z,
+        a,
+        size,
+      );
+      if (kind === "Windfall") {
+        e.rot[2] = -9;
+        e.physics = body("Static");
+      }
+      if (kind === "Rock") e.physics = body("Static");
+    }
+    const rnd = random(4815);
+    for (let j = 0; j < 16; j++) {
+      const z = 24 + rnd() * 10,
+        x = trail(z) + (j % 2 ? -1 : 1) * (1.42 + rnd() * 1.8);
+      put("Grass", x, ground(x, z) - 0.04, z, rnd() * 360, 0.65 + rnd() * 0.6);
+    }
+    return p;
+  }
   if (name === "Silvermere" || name === "Last Light") {
     const ground = field(p.seed);
     if (name === "Last Light") {

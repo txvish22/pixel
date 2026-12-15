@@ -75,7 +75,7 @@ export function foliage(kind, detail = 1) {
   geometry.computeVertexNormals();
   return geometry;
 }
-export function forest(height, seed, quality, time) {
+export function forest(height, seed, quality, time, woodland = false) {
   const group = new T.Group(),
     rnd = random(seed + 3);
   const material = new T.MeshStandardMaterial({
@@ -137,6 +137,13 @@ export function forest(height, seed, quality, time) {
         (pine && z > 11 && Math.abs(x) < 12)
       )
         continue;
+      if (
+        woodland &&
+        z > 4 &&
+        Math.abs(x) < 30 &&
+        (pine || kind === "Fern" || (rock && Math.abs(x) < 4))
+      )
+        continue;
       obj.position.set(x, y - (kind === "Grass" ? 0.025 : 0.14) * s, z);
       obj.rotation.set(0, rnd() * 6.28, rock ? rnd() * 0.5 : 0);
       obj.scale.setScalar(s);
@@ -153,7 +160,10 @@ export function forest(height, seed, quality, time) {
       });
     for (const matrices of cells.values()) {
       const lod = new T.LOD(),
-        center = matrices[0].elements;
+        center = new T.Matrix4().elements;
+      for (const m of matrices)
+        for (const axis of [12, 13, 14])
+          center[axis] += m.elements[axis] / matrices.length;
       lod.position.set(center[12], center[13], center[14]);
       group.add(lod);
       function batch(g, distance, mtrl = mat, target = null) {

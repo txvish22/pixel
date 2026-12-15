@@ -47,11 +47,31 @@ export function field(seed) {
     return h + ridge * (24 + 19 * n(u * 0.023, v * 0.022));
   };
 }
+export function trail(z) {
+  return 0.94 * Math.sin((z - 33) * 0.28) + 0.45 * Math.sin((z - 33) * 0.71);
+}
+export function glenHeight(seed, original) {
+  const n = noise(seed + 57);
+  return (x, z) => {
+    const blend = 1 - T.MathUtils.smoothstep(Math.abs(x), 11, 26);
+    const along =
+      T.MathUtils.smoothstep(z, 12, 22) *
+      (1 - T.MathUtils.smoothstep(z, 42, 56));
+    const valley =
+      1.77 +
+      1.55 * Math.exp(-(((z - 24) / 7) ** 2)) -
+      0.12 * x +
+      0.48 * n(0.17 * x, 0.17 * z) +
+      0.105 * n(x * 0.92, z * 0.82) +
+      0.095 * Math.abs(x - trail(z));
+    return T.MathUtils.lerp(original(x, z), valley, blend * along);
+  };
+}
 export function terrain(settings) {
   const { seed, resolution: N, edits, flat } = settings,
     size = 320,
     step = size / N,
-    base = field(seed);
+    base = settings.woodland ? glenHeight(seed, field(seed)) : field(seed);
   const g = new T.PlaneGeometry(size, size, N, N).rotateX(-Math.PI / 2);
   const p = g.attributes.position,
     colors = new T.BufferAttribute(new Float32Array(p.count * 3), 3);
@@ -139,6 +159,8 @@ export function terrain(settings) {
         c.lerp(sand, clamp(1.5 - h + m * 0.4))
           .lerp(grey, clamp((0.85 - s) * 4 + (h - 8) * 0.05))
           .lerp(snow, clamp((h - 33 + m * 4) * 0.18 + (s - 0.75) * 4));
+      if (settings.woodland && z > 13 && h < 12)
+        c.lerp(new T.Color(0x725839), 0.71);
       c.multiplyScalar(1 + m * 0.19 + n(x * 1.5, z * 1.5) * 0.09);
       if (paint.has(i)) {
         let [t, w] = paint.get(i);

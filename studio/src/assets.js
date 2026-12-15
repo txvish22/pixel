@@ -62,6 +62,8 @@ export function instances(world, p, report) {
       m.castShadow = m.receiveShadow = true;
       const mat = (source) => {
         let a = source.clone();
+        a.onBeforeCompile = source.onBeforeCompile;
+        a.customProgramCacheKey = source.customProgramCacheKey;
         if (!a.isMeshStandardMaterial && e.material)
           a = new T.MeshStandardMaterial({ color: a.color, map: a.map });
         if (e.tint) a.color?.multiply(new T.Color(e.tint));
@@ -109,7 +111,7 @@ export function instances(world, p, report) {
     nodes.set(e.id, o);
     apply(o, e);
     if (kinds.includes(e.kind)) {
-      if (!base.has(e.kind)) base.set(e.kind, generate(e.kind));
+      if (!base.has(e.kind)) base.set(e.kind, generate(e.kind, world.time));
       mount(base.get(e.kind).clone(), e);
     } else if (e.kind === "Model")
       ready.push(

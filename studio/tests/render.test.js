@@ -84,3 +84,24 @@ test("legacy grading defaults, percentile timing and adaptive scale", () => {
   monitor.begin(1040, 800, 400);
   assert.equal(renderer.domElement.width, 744);
 });
+
+import { grove } from "../src/grove.js";
+import { generate } from "../src/models.js";
+test("woodland geometry is seeded and each cell has a finite culling sphere", () => {
+  const p = template("Fern Hollow"),
+    land = terrain(p);
+  const group = grove(land.height, p.seed, { value: 0 }, "Balanced");
+  assert.ok(group.children.length > 20);
+  assert.ok(group.children.every((x) => x.isLOD && x.levels.length >= 2));
+  group.traverse((n) => {
+    if (n.isInstancedMesh) {
+      assert.ok(n.count > 0 && Number.isFinite(n.boundingSphere.radius));
+      assert.ok(n.instanceMatrix.array.every(Number.isFinite));
+    }
+  });
+  assert.deepEqual(
+    generate("Aspen").children[0].geometry.attributes.position.array,
+    generate("Aspen").children[0].geometry.attributes.position.array,
+  );
+  assert.ok(p.eye[1] - land.height(p.eye[0], p.eye[2]) > 1.4);
+});

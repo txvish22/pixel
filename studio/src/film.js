@@ -23,8 +23,29 @@ void main(){
 }`;
 
 const composite = `
+uniform mat4 eyeWorld;
 uniform sampler2D image, zBuffer, glow;
-uniform mat4 inverseProjection, eyeWorld;
+#if STEPS > 0
+uniform highp sampler2DShadow shadowDepth;
+uniform mat4 sunMatrix;
+uniform float shafts;
+float shaftsLit(vec3 ray){
+ float dist=min(36.,length(ray));
+ vec3 offset=normalize(ray)*(dist/float(STEPS));
+ float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ vec3 coord=(sunMatrix*vec4(eyeWorld[3].xyz+offset*jitter,1.)).xyz;
+ vec3 stepUV=mat3(sunMatrix)*offset;
+ float path=0.;
+ for(int i=0;i<STEPS;i++){
+   float lit=texture(shadowDepth,coord);
+   vec2 edge=min(coord.xy,1.-coord.xy);
+   path+=lit*smoothstep(.0,.05,min(edge.x,edge.y))*exp(-.025*float(i)*length(offset));
+   coord+=stepUV;
+ }
+ return path*dist/float(STEPS);
+}
+#endif
+uniform mat4 inverseProjection;
 uniform vec3 hazeTint, sun, lightTint;
 uniform float density, bloom, saturation, warmth, occlusion, sunPower;
 uniform vec2 texel;
@@ -63,6 +84,12 @@ void main(){
     float scatter=(.18+.24*mu*mu)+.55*pow(max(mu,0.),12.);
     rgb=mix(rgb,hazeTint+lightTint*scatter*sunPower*.21,1.-exp(-depth*.62));
   }
+  #if STEPS > 0
+  vec3 viewRay=mat3(eyeWorld)*p;
+  float facing=max(0.,dot(normalize(viewRay),sun));
+  float phase=.15+.85*pow(facing,5.);
+  if(shafts>0.&&density>0.)rgb+=lightTint*sunPower*phase*density*shaftsLit(viewRay)*shafts;
+  #endif
   rgb+=texture2D(glow,st).rgb*bloom;
   float l=dot(rgb,vec3(.2126,.7152,.0722));
   rgb=mix(vec3(l),rgb,saturation)*vec3(1.+warmth*.22,1.,1.-warmth*.22);
@@ -101,6 +128,9 @@ export function film(renderer, settings, light, direction) {
     hazeTint: u(null),
     sun: u(direction),
     density: u(0),
+    shadowDepth: u(null),
+    sunMatrix: u(light.shadow.matrix),
+    shafts: u(0),
     lightTint: u(light.color),
     sunPower: u(0),
     bloom: u(0),
@@ -114,7 +144,10 @@ export function film(renderer, settings, light, direction) {
       vertexShader,
       fragmentShader,
       uniforms,
-      defines: { TAPS: effects ? (ultra ? 12 : 7) : 1 },
+      defines: {
+        STEPS: effects ? (ultra ? 40 : 20) : 0,
+        TAPS: effects ? (ultra ? 12 : 7) : 1,
+      },
       depthTest: false,
       depthWrite: false,
     });
@@ -129,6 +162,8 @@ export function film(renderer, settings, light, direction) {
       target.setSize(w, h);
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
+      controls.shadowDepth.value = light.shadow.map?.depthTexture ?? null;
+      controls.shafts.value = settings.shafts;
       const bloom = effects ? settings.bloom : 0;
       if (bloom > 0) {
         const bw = Math.max(1, w >> 2),

@@ -1,3 +1,4 @@
+import { grove } from "./grove.js";
 import { film } from "./film.js";
 import { daylight } from "./daylight.js";
 import { mountains, surface } from "./nature.js";
@@ -54,7 +55,7 @@ export function buildWorld(renderer, settings) {
   }
   ground.receiveShadow = true;
   ground.castShadow = !flat;
-  scene.add(ground, light, hemi, sky);
+  scene.add(ground, light, light.target, hemi, sky);
   scene.fog = new T.FogExp2(0xb0c8dd, 0.008);
   renderer.shadowMap.enabled = !eco;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -65,10 +66,10 @@ export function buildWorld(renderer, settings) {
   light.shadow.normalBias = 0.065;
   light.shadow.radius = 2;
   Object.assign(light.shadow.camera, {
-    left: -52,
-    right: 52,
-    top: 52,
-    bottom: -52,
+    left: settings.woodland ? -27 : -52,
+    right: settings.woodland ? 27 : 52,
+    top: settings.woodland ? 27 : 52,
+    bottom: settings.woodland ? -27 : -52,
     near: 0.5,
     far: 240,
   });
@@ -77,7 +78,8 @@ export function buildWorld(renderer, settings) {
   function scatter() {
     if (trees) dispose(trees);
     if (!flat) {
-      trees = forest(land.height, seed, quality, time);
+      trees = forest(land.height, seed, quality, time, settings.woodland);
+      if (settings.woodland) trees.add(grove(land.height, seed, time, quality));
       scene.add(trees);
     }
   }
@@ -135,19 +137,27 @@ export function buildWorld(renderer, settings) {
     dir.copy(state.sun);
     moon.copy(state.moon);
     const lunar = moonPower > power;
-    light.position.copy(lunar ? moon : dir).multiplyScalar(115);
+    light.position
+      .copy(lunar ? moon : dir)
+      .multiplyScalar(115)
+      .add(light.target.position);
     light.color.copy(lunar ? new T.Color(0x92baff) : colour);
-    light.intensity = power + moonPower;
+    light.intensity = power * (settings.woodland ? 1.8 : 1) + moonPower;
     hemi.color.set(0x8eaee2).lerp(new T.Color(0xc3deff), day);
     hemi.groundColor.set(0x3a4564).lerp(new T.Color(0x857357), day);
     hemi.intensity = 0.45 + 0.47 * day;
     scene.fog.color.copy(horizon);
     scene.fog.density = settings.fog * (1 + 0.21 * night);
     scene.environmentIntensity = 0.09 + 0.32 * day;
+    if (settings.woodland) {
+      hemi.intensity *= 0.57;
+      scene.environmentIntensity *= 0.43;
+      scene.fog.color.lerp(new T.Color(0x9b9675), day * 0.66);
+    }
     renderer.toneMappingExposure = settings.exposure * (1 + 0.34 * night);
     if (water && pipeline.effects) {
       const u = water.material.uniforms;
-      u.sunDirection.value = light.position.clone().normalize();
+      u.sunDirection.value.copy(lunar ? moon : dir);
       u.sunColor.value.copy(light.color).multiplyScalar(0.24 * night + day);
       u.waterColor.value.set(0x12314b).lerp(new T.Color(0x115254), day);
     }
@@ -156,11 +166,31 @@ export function buildWorld(renderer, settings) {
   lighting();
   return {
     scene,
+    time,
     land,
     ground,
     scatter,
     effects: pipeline.effects,
     render(camera) {
+      // Translate the shadow volume with the active camera in texel-sized increments.
+      const step = (light.shadow.camera.right * 2) / size;
+      const center = camera.position
+        .clone()
+        .addScaledVector(camera.getWorldDirection(new T.Vector3()), 12);
+      if (camera.isOrthographicCamera)
+        center.addScaledVector(camera.getWorldDirection(new T.Vector3()), 168);
+      const axis = light.position
+        .clone()
+        .sub(light.target.position)
+        .normalize();
+      const right = new T.Vector3(0, 1, 0).cross(axis).normalize();
+      const up = axis.clone().cross(right);
+      for (const v of [right, up]) {
+        const offset = center.dot(v);
+        center.addScaledVector(v, Math.round(offset / step) * step - offset);
+      }
+      light.target.position.copy(center);
+      light.position.copy(center).addScaledVector(axis, 115);
       pipeline.render(scene, camera);
     },
     lighting,

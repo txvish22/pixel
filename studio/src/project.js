@@ -1,4 +1,10 @@
-const grading = { bloom: 0.16, occlusion: 0.7, saturation: 1.02, warmth: 0.08 };
+const grading = {
+  shafts: 0.12,
+  bloom: 0.16,
+  occlusion: 0.7,
+  saturation: 1.02,
+  warmth: 0.08,
+};
 export function fresh() {
   return {
     format: 1,

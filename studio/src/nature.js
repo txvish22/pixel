@@ -205,3 +205,37 @@ export function mountains(m) {
         );
   };
 }
+
+let bark;
+export function barkMaps(silver) {
+  const source =
+    library.pine_tree_01?.["textures/pine_tree_01_bark_diff_1k.jpg"];
+  if (source && !bark) {
+    bark = source.clone();
+    bark.repeat.set(1, 1);
+    bark.needsUpdate = true;
+    bark.userData.shared = true;
+  }
+  const m = new T.MeshStandardMaterial({
+    map: bark ?? null,
+    bumpMap: bark ?? null,
+    bumpScale: silver ? 0.08 : 0.19,
+    roughness: 0.91,
+    vertexColors: true,
+    color: silver ? 0xffffff : 0xd3baa1,
+    side: T.DoubleSide,
+    emissive: 0,
+  });
+  if (silver)
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <map_fragment>",
+        `
+    #include <map_fragment>
+    float greyBark=dot(diffuseColor.rgb,vec3(.3,.55,.15));
+    diffuseColor.rgb=vec3(.92,.91,.83)*(.17+smoothstep(.0,.24,greyBark)*.45);
+   `,
+      );
+    };
+  return m;
+}
