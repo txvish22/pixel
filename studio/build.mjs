@@ -1,3 +1,5 @@
+import { template } from "./src/templates.js";
+import { gamePage } from "./src/export.js";
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
 const read = (p) => readFile(p, "utf8");
@@ -85,3 +87,15 @@ await writeFile(
   }),
 );
 await writeFile("dist/NOTICE.txt", notice);
+await copyFile("AUTHORING.md", "dist/AUTHORING.md");
+await copyFile("../ATTRIBUTION.md", "dist/ATTRIBUTION.md");
+const surfaces = `<script type="application/json" id="surfaces">${embedded}</script>`;
+await writeFile(
+  "dist/Fern-Hollow.html",
+  gamePage(
+    template("Fern Hollow"),
+    player.outputFiles[0].text,
+    notice,
+    surfaces,
+  ),
+);

@@ -44,6 +44,21 @@ export function template(name) {
     const spawn = put("Fern", 0, ground(0, 34), 34, 0, 0.14);
     spawn.action = "Spawn";
     spawn.name = "Trailhead";
+    spawn.script =
+      "start say Follow the trail to the pier and collect three rings.\nfinish say All three rings recovered. Press R to replay.\nfinish note 1047";
+    p.startPitch = 0.045;
+    for (const [name, z] of [
+      ["Ridge", 24],
+      ["Landing", 14],
+      ["Jetty", 3.4],
+    ]) {
+      const ring = put("Relic", 0.12, z > 17 ? ground(0, z) : 0.81, z, 0, 0.84);
+      ring.action = "Collect";
+      ring.particles = "On";
+      ring.name = name + " ring";
+      ring.script =
+        "collect add rings 1\ncollect if rings < 3 say Rings recovered {rings} / 3";
+    }
     for (const [kind, x, z, a, size] of [
       ["Beech", -4.1, 29, 30, 1.12],
       ["Aspen", -3.4, 30, 260, 0.93],

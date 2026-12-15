@@ -80,3 +80,34 @@ dialog p{color:#b5bbc1}
 .times{display:flex;gap:4px;margin:4px 0 6px}
 .times button{flex:1;padding:5px 2px;font-size:11px}
 #clock{color:var(--lime);font-variant-numeric:tabular-nums}
+#inspector textarea{display:block;resize:vertical;width:100%;min-height:108px;margin:0 0 7px;padding:9px;line-height:1.5;font-family:Consolas,monospace;background:#121517;color:#d6edc3;user-select:text}
+#inspector select{max-width:100%}
+#inspector p{line-height:1.45}
+#profile{font:11px/1.7 Consolas,monospace;color:#b4bfc6}
+#hud{max-width:70%;text-align:center;overflow-wrap:anywhere}
+:root{--line:#303338;--muted:#a1a7ad;--rail:274px}
+header{background:#17191c}
+header button{flex-shrink:0}
+#title{max-width:19vw;text-overflow:ellipsis;overflow:hidden}
+#count{font-size:10px;color:#aeb8be;font-variant-numeric:tabular-nums}
+#left{width:235px}
+.bar{background:#202327;min-height:42px}
+#tree button{padding:7px 6px;color:#c8cdd1}
+#tree button.active{box-shadow:inset 2px 0 0 var(--lime)}
+.libraryRow{display:grid;grid-template-columns:1fr 1.2fr;padding:8px 8px 0;gap:6px}
+#search{margin:0}
+#assets button::before{content:"";display:inline-block;width:7px;height:7px;background:#93ab7c;margin-right:7px;transform:rotate(45deg);border-radius:2px;vertical-align:1px}
+#assets [data-section="Structures"]::before{background:#9eb6cf;transform:none}
+#assets [data-section="Props"]::before{background:#d5ac77;border-radius:50%}
+#assets [data-section="Imported"]::before{background:#c39ada}
+#right summary{color:#e1e5e9}
+#right pre{white-space:pre-wrap;user-select:text;font-size:11px;line-height:1.6}
+#right input[type=range]{cursor:pointer}
+#measurement{font-size:11px;line-height:1.5;color:#b5bec3}
+#hud{white-space:normal}
+#stats,#hint{font-size:11px;background:#101315c7}
+#tools button.active:hover{color:#121513;background:#d3fc9b}
+#viewport{container-type:inline-size}
+@container(max-width:560px){#stats{top:auto;bottom:68px}#hint{font-size:10px}#tools,nav{max-width:94%;overflow-x:auto}}
+@media(max-width:1140px){#left{width:192px}#left .bar{gap:3px;padding:8px 6px}#right{width:232px}}
+@media(max-width:850px){#right{width:210px}}

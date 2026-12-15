@@ -19,3 +19,5 @@ The sources in studio/materials.json are CC0 assets from [Poly Haven](https://po
 ## Fern Hollow
 
 Pixel generates the branching hardwoods, canopy atlas, fern fronds, scattered leaf litter, fallen wood, clearing and trail in source. Bark uses the existing Poly Haven Pine Tree 01 photograph with procedural tint and bump mapping. No reference photograph is embedded in the game.
+
+Pixel's lakeside architecture, hiker, walk cycle, mask compressor, event language and weather shaders are original source. The material and shadow integration uses the pinned MIT Three.js library and its shader chunks.

@@ -6,10 +6,10 @@
 <button id="pause" title="P" hidden>Pause</button><button id="play" class="primary">Play</button><button id="export">Export game</button><button id="commands" title="Ctrl K">Commands</button><button id="dock">Panels</button><button id="full">Fullscreen</button></header>
 <dialog id="launcher"><form method="dialog"><button style="float:right">Close</button></form><h2>Pixel Studio</h2><p>New from template</p><div id="templates"></div><p>Saved projects & recovery</p><div id="recent"></div></dialog>
 <dialog id="palette"><input id="query" placeholder="Find a command"><div id="results"></div></dialog>
-<main><aside id="left"><div class="row bar"><strong>Scene</strong><div class="spacer"></div><button id="group">Group</button><button id="ungroup">Ungroup</button></div>
+<main><aside id="left"><div class="row bar"><strong>Scene</strong><span id="count"></span><div class="spacer"></div><button id="group">Group</button><button id="ungroup">Ungroup</button></div>
 <div id="tree"></div>
 <div class="row bar"><strong>Assets</strong><div class="spacer"></div><button id="import">Import model</button></div><input id="model" type="file" accept=".glb,.gltf,.obj" hidden>
-<input id="search" placeholder="Search assets"><div id="assets"></div></aside><div class="split" data-for="left"></div>
+<div class="libraryRow"><input id="search" aria-label="Search assets" placeholder="Search"><select id="collection" aria-label="Collection"><option>All</option><option>Nature</option><option>Structures</option><option>Props</option><option>Imported</option></select></div><div id="assets"></div></aside><div class="split" data-for="left"></div>
 <section id="viewport">
 <canvas id="screen" tabindex="0"></canvas>
 <nav><select id="view" aria-label="View"><option>Perspective</option><option>Top</option><option>Front</option><option>Rear</option><option>Side</option></select><button id="home">Reset view</button><i></i><select id="quality" aria-label="Quality"><option>Eco</option><option>Balanced</option><option>Ultra</option></select></nav>

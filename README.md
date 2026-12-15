@@ -4,13 +4,15 @@
 
 Extract **Pixel-Windows-x64.zip** and launch **Pixel.exe** with the other files beside it. For a browser, extract **Pixel-Web.zip** and open **index.html**. Both builds work offline with WebGL 2. Windows binaries are unsigned.
 
-Studio is a new editor and renderer alongside Pixel Classic. Pixel manages its projects, terrain, camera and world systems. Three.js provides WebGL rendering and Electron provides the desktop window. See [credits](ATTRIBUTION.md) and the [change log](CHANGELOG.md).
+Studio is the active editor and renderer. See the [baseline audit](studio/AUDIT.md). Pixel manages its projects, terrain, camera and world systems. Three.js provides WebGL rendering and Electron provides the desktop window. See [credits](ATTRIBUTION.md) and the [change log](CHANGELOG.md).
 
 The first build uses curl to fetch checksum-pinned Poly Haven assets into studio/.materials. Subsequent builds can use this cache. Run `npm ci`, `npm test`, `npm run build` and optionally `npm run windows` in `studio/` with Node 22.12+ or 24. Open `dist/index.html` or use the packaged app under `out/`. Version changes on main run the release workflow, which publishes the tested commit, packages and SHA-256 manifest.
 
 ## Build and play
 
-Choose **New → Relic Run → Play**. Collect three relics with WASD, mouse drag and Space. Use V to switch views and Escape to stop. **Export game** creates a self-contained HTML player. See [authoring and runtime guide](studio/AUTHORING.md) for controls, importing, recovery, physics and known limits.
+**Fern Hollow** opens on a woodland trail. Press **Play** and walk toward the pier. Collect the three rings, press V for third person, P to pause, R to restart or Escape to return to editing. Use **Environment** for weather and time of day. Open **Performance** to record local timing data. The Web ZIP also includes a standalone **Fern-Hollow.html** game.
+
+To try the original shorter course choose **New → Relic Run → Play**. Collect three relics with WASD, mouse drag and Space. Use V to switch views and Escape to stop. **Export game** creates a self-contained HTML player. See [authoring and runtime guide](studio/AUTHORING.md) for controls, importing, recovery, physics and known limits.
 
 ## Classic
 

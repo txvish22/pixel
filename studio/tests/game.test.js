@@ -113,6 +113,22 @@ test("Fern Hollow walk from spawn crosses both deck sections", () => {
     if (i > 245) assert.ok(Math.abs(game.sim.player.position.y - 1.19) < 0.09);
   }
   assert.ok(game.sim.player.position.z < 4);
+  assert.equal(game.count, 3);
   game.dispose();
   models.dispose();
+});
+
+test("third person rig animates both legs and stays finite while airborne", async () => {
+  const { hiker } = await import("../src/hiker.js");
+  const rig = hiker(),
+    player = { velocity: { x: 0, z: -4.5 } };
+  rig.update(0.09, 0.61, player, true);
+  assert.ok(
+    rig.root.children[1].rotation.x * rig.root.children[2].rotation.x < 0,
+  );
+  rig.update(0.03, 0.61, player, false);
+  rig.root.updateMatrixWorld(true);
+  rig.root.traverse((n) =>
+    assert.ok(n.matrixWorld.elements.every(Number.isFinite)),
+  );
 });

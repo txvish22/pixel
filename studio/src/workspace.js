@@ -1,3 +1,4 @@
+import { compile } from "./logic.js";
 import * as T from "three";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { kinds } from "./models.js";
@@ -74,6 +75,7 @@ export function workspace(ctx) {
     objects.ready.then(() => {
       if (objects === current) {
         ready = true;
+        if (first()?.kind === "Model") inspect();
         for (const b of selectionBoxes) b.update();
       }
     });
@@ -136,11 +138,13 @@ export function workspace(ctx) {
         }
     }
     list(null, 0);
+    $("count").textContent = entries().length;
     inspect();
   }
   function change(fn) {
     checkpoint();
     fn();
+    $("title").textContent = project().name;
     refresh();
     canvas.focus();
   }
@@ -182,6 +186,20 @@ export function workspace(ctx) {
     if (!e) {
       const a = section("Project");
       input(a, "Name", project(), "name", "text");
+      button(a, "Use current view as home", () => {
+        if (!nav.camera.isPerspectiveCamera)
+          return message("Choose Perspective first");
+        checkpoint();
+        const camera = nav.camera;
+        project().eye = camera.position.toArray();
+        project().aim = camera
+          .getWorldDirection(new T.Vector3())
+          .multiplyScalar(12)
+          .add(camera.position)
+          .toArray();
+        message("Reset view now returns here");
+        canvas.focus();
+      });
       const g = input(a, "Gravity", project(), "gravity");
       g.min = 1;
       g.max = 80;
@@ -265,7 +283,7 @@ export function workspace(ctx) {
             e.action = e.kind === "Relic" ? "Collect" : "None";
             e.animation = "None";
             e.particles = "Off";
-            e.radius = 1.55;
+            e.radius ??= 1.55;
           }),
         );
       else {
@@ -292,6 +310,100 @@ export function workspace(ctx) {
         ]).value = e.animation ?? "None";
         input(logic, "Particles", e, "particles", "text", ["Off", "On"]).value =
           e.particles ?? "Off";
+      }
+      const program = section("Event script");
+      program.open = !!e.script;
+      const source = document.createElement("textarea");
+      source.value = e.script ?? "";
+      source.maxLength = 4096;
+      source.placeholder =
+        "enter say Welcome\nuse add visits 1\nuse say Visits {visits}";
+      source.spellcheck = false;
+      source.setAttribute("aria-label", "Event script");
+      program.append(source);
+      const status = document.createElement("p");
+      status.textContent =
+        "Use start, enter, exit, use, collect or finish. One instruction per line.";
+      button(program, "Apply script", () => {
+        try {
+          const value = source.value.trim();
+          compile(value);
+          checkpoint();
+          e.script = value;
+          e.radius ??= 1.55;
+          schedule();
+          status.textContent = value
+            ? "Applied to " + e.name
+            : "Script cleared";
+          message(status.textContent);
+        } catch (err) {
+          status.textContent = err.message;
+          source.focus();
+        }
+      });
+      source.oninput = () => {
+        status.textContent =
+          "Unapplied edits · Apply before leaving this object";
+      };
+      program.append(status);
+      const guide = document.createElement("details"),
+        summary = document.createElement("summary"),
+        example = document.createElement("pre");
+      summary.textContent = "Script reference";
+      example.textContent = [
+        "start set score 0",
+        "enter say Welcome",
+        "exit note 440",
+        "use add score 1",
+        "use if score >= 3 say Won",
+        "use say Score {score}",
+        "collect view third",
+        "finish view first",
+        "enter launch 7",
+        "use impulse 0 8 0",
+      ].join("\n");
+      guide.append(summary, example);
+      program.append(guide);
+      if (!["Switch", "Message", "Collect"].includes(e.action)) {
+        const range = input(program, "Radius", e, "radius");
+        range.value = e.radius ?? 1.55;
+        range.min = 0.2;
+      }
+      if (e.kind === "Model") {
+        const clips = objects.nodes.get(e.id)?.children[0]?.animations ?? [];
+        if (clips.length) {
+          const panel = section("Clip playback"),
+            choice = document.createElement("select");
+          choice.add(new Option("Off", "-1"));
+          clips.forEach((clip, index) =>
+            choice.add(
+              new Option(
+                (clip.name || "Clip " + (index + 1)) +
+                  " · " +
+                  clip.duration.toFixed(2) +
+                  " s",
+                String(index),
+              ),
+            ),
+          );
+          choice.value = String(e.clip?.index ?? -1);
+          choice.onchange = () =>
+            change(() => {
+              if (choice.value === "-1") delete e.clip;
+              else e.clip = { index: +choice.value, speed: 1, mode: "Loop" };
+            });
+          panel.append(choice);
+          if (e.clip) {
+            input(panel, "Repeat", e.clip, "mode", "text", [
+              "Loop",
+              "Once",
+              "Ping pong",
+            ]);
+            const speed = input(panel, "Speed", e.clip, "speed");
+            speed.min = 0.1;
+            speed.max = 4;
+          }
+        }
       }
       const m = section("Surface");
       if (!e.material)
@@ -345,7 +457,7 @@ export function workspace(ctx) {
       }
     }
   }
-  function add(kind, point, asset) {
+  function add(kind, point, asset, file) {
     const cam = nav.camera;
     let v =
       point ||
@@ -357,9 +469,10 @@ export function workspace(ctx) {
     const e = entity(kind, v.toArray());
     if (asset) {
       e.asset = asset;
-      e.name = project().assets[asset].name;
+      e.name = (file ?? project().assets[asset]).name;
     }
     change(() => {
+      if (file) project().assets[asset] = file;
       entries().push(e);
       selected = [e.id];
     });
@@ -371,7 +484,38 @@ export function workspace(ctx) {
     box.replaceChildren();
     function item(name, kind, id) {
       if (!name.toLowerCase().includes($("search").value.toLowerCase())) return;
+      const category = id
+        ? "Imported"
+        : [
+              "Aspen",
+              "Windfall",
+              "Beech",
+              "Bracken",
+              "Pine",
+              "Grass",
+              "Palm",
+              "Rock",
+              "Fern",
+            ].includes(kind)
+          ? "Nature"
+          : [
+                "Lodge",
+                "Pier",
+                "Mooring",
+                "Arch",
+                "Column",
+                "Wall",
+                "Tower",
+                "Avenue",
+                "Pavilion",
+              ].includes(kind)
+            ? "Structures"
+            : "Props";
+      if ($("collection").value !== "All" && $("collection").value !== category)
+        return;
       const el = button(box, name, () => add(kind, null, id));
+      el.dataset.section = category;
+      el.title = name + " · Click to place or drag onto terrain";
       el.draggable = true;
       el.ondragstart = (e) =>
         e.dataTransfer.setData("application/pixel", JSON.stringify([kind, id]));
@@ -381,6 +525,7 @@ export function workspace(ctx) {
       if (file.model) item(file.name, "Model", id);
   }
   $("search").oninput = renderAssets;
+  $("collection").onchange = renderAssets;
   canvas.ondragover = (e) => e.preventDefault();
   canvas.ondrop = (e) => {
     if (ctx.playing) return;
@@ -402,8 +547,9 @@ export function workspace(ctx) {
       dispose(preview);
       if (p !== project()) return;
       const id = crypto.randomUUID();
-      p.assets[id] = file;
-      add("Model", null, id);
+      $("collection").value = "Imported";
+      $("search").value = "";
+      add("Model", null, id, file);
       message("Imported " + f.name);
     } catch (err) {
       message(err.message);

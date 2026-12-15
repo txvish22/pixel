@@ -1,3 +1,4 @@
+import { compile } from "./logic.js";
 import { weatherTypes } from "./weather.js";
 const grading = {
   shafts: 0.12,
@@ -63,6 +64,17 @@ export function decode(text) {
     )
       throw Error("Invalid " + k);
   }
+  if (
+    p.startPitch !== undefined &&
+    (!Number.isFinite(p.startPitch) || Math.abs(p.startPitch) > 1.4)
+  )
+    throw Error("Invalid starting view");
+  for (const v of [p.eye, p.aim])
+    if (
+      v !== undefined &&
+      (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite))
+    )
+      throw Error("Invalid camera");
   p.weather ??= "Clear";
   if (!weatherTypes.includes(p.weather)) throw Error("Invalid weather");
   p.gravity ??= 15;
@@ -93,6 +105,19 @@ export function decode(text) {
       ].every(Number.isFinite)
     )
       throw Error("Invalid physics component");
+    if (e.script !== undefined) compile(e.script);
+    if (
+      e.clip &&
+      (!Number.isInteger(e.clip.index) ||
+        e.clip.index < 0 ||
+        !["Loop", "Once", "Ping pong"].includes(e.clip.mode) ||
+        !Number.isFinite(e.clip.speed) ||
+        e.clip.speed < 0.1 ||
+        e.clip.speed > 4)
+    )
+      throw Error("Invalid animation clip");
+    if (e.radius !== undefined && (!Number.isFinite(e.radius) || e.radius <= 0))
+      throw Error("Invalid trigger radius");
     ids.set(e.id, e.parent);
     if (e.kind === "Model" && !p.assets[e.asset]?.data?.startsWith("data:"))
       throw Error("Missing model");

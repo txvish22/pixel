@@ -77,6 +77,7 @@ export function simulation(p, land, nodes) {
     bodies.push({ body, dynamic, node, offset, q, sphere, half, radius });
   }
   const player = new C.Body({
+    collisionFilterGroup: 2,
     mass: 65,
     fixedRotation: true,
     linearDamping: 0.08,
@@ -90,6 +91,16 @@ export function simulation(p, land, nodes) {
   const start = spawn
     ? nodes.get(spawn.id).getWorldPosition(new T.Vector3())
     : new T.Vector3(0, land.height(0, p.flat ? 6 : 23), p.flat ? 6 : 23);
+  const ray = new C.RaycastResult(),
+    from = new C.Vec3(),
+    to = new C.Vec3();
+  function cameraDistance(eye, desired) {
+    from.copy(eye);
+    to.copy(desired);
+    return world.raycastClosest(from, to, { collisionFilterMask: 1 }, ray)
+      ? Math.max(0.03, ray.distance - 0.22)
+      : eye.distanceTo(desired);
+  }
   function reset() {
     player.position.set(start.x, start.y + 0.43, start.z);
     player.velocity.setZero();
@@ -131,6 +142,7 @@ export function simulation(p, land, nodes) {
   }
   return {
     advance,
+    cameraDistance,
     player,
     bodies,
     world,

@@ -1,4 +1,8 @@
+import { hiker } from "./hiker.js";
 import * as T from "three";
+import { Vec3 } from "cannon-es";
+import { compile, dispatch } from "./logic.js";
+import { playback } from "./animation.js";
 import { simulation } from "./physics.js";
 import { dispose } from "./world.js";
 import { sound } from "./sound.js";
@@ -6,6 +10,26 @@ import { clamp, random } from "./terrain.js";
 export function runtime(p, world, objects, hud) {
   const sim = simulation(p, world.land, objects.nodes),
     camera = new T.PerspectiveCamera(p.fov, 1, 0.055, 900);
+  const clips = playback(p, objects.nodes);
+  const state = new Map(),
+    scripts = [],
+    bodies = new Map(sim.bodies.map((b) => [b.node, b]));
+  let startPending = true;
+  function fire(item, event) {
+    dispatch(item.code, event, state, (action, x, y, z) => {
+      if (action === "say") {
+        banner = x;
+        until = time + 3.5;
+      }
+      if (action === "note") audio.note(item.point, camera, x);
+      if (action === "view") third = x === "third";
+      if (action === "launch") sim.player.velocity.y = x;
+      if (action === "impulse") {
+        const target = bodies.get(item.node);
+        if (target?.dynamic) target.body.applyImpulse(new Vec3(x, y, z));
+      }
+    });
+  }
   const effects = new T.Group(),
     audio = sound(),
     triggers = [],
@@ -15,11 +39,8 @@ export function runtime(p, world, objects, hud) {
   world.scene.add(effects);
   effects.add(debug);
   debug.visible = false;
-  const avatar = new T.Mesh(
-    new T.CapsuleGeometry(0.36, 0.89, 10, 20),
-    new T.MeshStandardMaterial({ color: 0x96be5b, roughness: 0.61 }),
-  );
-  avatar.castShadow = true;
+  const walker = hiker(),
+    avatar = walker.root;
   effects.add(avatar);
   for (const { body, half, radius, sphere } of sim.bodies) {
     const o = new T.Mesh(
@@ -56,8 +77,18 @@ export function runtime(p, world, objects, hud) {
       point = node.getWorldPosition(new T.Vector3()),
       action = e.action ?? (e.kind === "Relic" ? "Collect" : "None");
     if (action === "Spawn") node.visible = false;
-    if (action === "Collect" || action === "Switch" || action === "Message")
-      triggers.push({ node, action, point, e, done: false });
+    const trigger = {
+      node,
+      action,
+      point,
+      e,
+      done: false,
+      inside: false,
+      code: compile(e.script),
+    };
+    if (e.script) scripts.push(trigger);
+    if (["Collect", "Switch", "Message"].includes(action) || e.script)
+      triggers.push(trigger);
     if (
       action === "Collect" ||
       e.animation === "Spin" ||
@@ -77,7 +108,7 @@ export function runtime(p, world, objects, hud) {
   const total = triggers.filter((t) => t.action === "Collect").length;
   let count = 0,
     yaw = 0,
-    pitch = -0.12,
+    pitch = p.startPitch ?? -0.12,
     third = p.controller === "Third person",
     time = 0,
     banner = "",
@@ -104,13 +135,18 @@ export function runtime(p, world, objects, hud) {
     if (code === "KeyB") debug.visible = !debug.visible;
     if (code === "KeyR") {
       sim.reset();
+      state.clear();
+      startPending = true;
+      clips.reset();
+      third = p.controller === "Third person";
       count = 0;
       yaw = 0;
-      pitch = -0.12;
+      pitch = p.startPitch ?? -0.12;
       until = 0;
       for (const t of triggers) {
         t.done = false;
-        t.node.visible = true;
+        t.node.visible = t.action !== "Spawn";
+        t.inside = false;
       }
     }
   }
@@ -124,6 +160,7 @@ export function runtime(p, world, objects, hud) {
     camera.updateProjectionMatrix();
     if (paused) return;
     time += dt;
+    clips.update(dt);
     const forward = p.layout === "Arrows" ? "ArrowUp" : "KeyW",
       back = p.layout === "Arrows" ? "ArrowDown" : "KeyS",
       left = p.layout === "Arrows" ? "ArrowLeft" : "KeyA",
@@ -140,15 +177,19 @@ export function runtime(p, world, objects, hud) {
     keys.delete("Space");
     const pos = new T.Vector3().copy(sim.player.position);
     avatar.position.copy(pos);
-    avatar.position.y += 0.43;
+    if (third) walker.update(dt, yaw, sim.player, sim.grounded);
     avatar.visible = third;
 
     camera.rotation.set(pitch, yaw, 0, "YXZ");
     camera.position.copy(pos);
     camera.position.y += 1.16;
     if (third) {
+      const eye = camera.position.clone();
       camera.translateZ(4);
       camera.position.y += 0.82;
+      const distance = sim.cameraDistance(eye, camera.position);
+      camera.position.sub(eye).setLength(distance).add(eye);
+      avatar.visible = distance > 0.65;
     }
     camera.updateMatrixWorld();
     for (const t of tracks) {
@@ -157,6 +198,8 @@ export function runtime(p, world, objects, hud) {
     }
     for (const m of dust) {
       m.visible = m.userData.emitter.visible;
+      m.userData.emitter.getWorldPosition(m.position);
+      m.position.y += 1;
       const attr = m.geometry.attributes.position;
       for (let i = 0; i < attr.count; i++)
         attr.setY(i, ((attr.getY(i) + dt * 0.55 + 1) % 2) - 1);
@@ -169,8 +212,24 @@ export function runtime(p, world, objects, hud) {
         o.quaternion.copy(o.userData.body.quaternion);
       }
     let prompt = "";
+    if (startPending) {
+      for (const item of scripts) fire(item, "start");
+      startPending = false;
+    }
     for (const t of triggers) {
-      if (t.done || pos.distanceTo(t.point) > (t.e.radius ?? 1.55)) continue;
+      t.node.getWorldPosition(t.point);
+      if (t.done) continue;
+      const inside = pos.distanceTo(t.point) <= (t.e.radius ?? 1.55);
+      if (t.inside !== inside) {
+        t.inside = inside;
+        fire(t, inside ? "enter" : "exit");
+      }
+      if (!inside) continue;
+      if (t.code.has("use")) {
+        if (keys.has("KeyE")) fire(t, "use");
+        else if (time >= until) prompt = "E · Interact";
+      }
+      if (!["Switch", "Collect", "Message"].includes(t.action)) continue;
       if (t.action === "Switch" && !keys.has("KeyE")) {
         prompt = "E · Interact";
         continue;
@@ -179,6 +238,8 @@ export function runtime(p, world, objects, hud) {
       if (t.action === "Collect") {
         count++;
         t.node.visible = false;
+        fire(t, "collect");
+        if (count === total) for (const item of scripts) fire(item, "finish");
       } else {
         banner = t.e.text || t.e.name;
         until = time + 3;
@@ -213,6 +274,7 @@ export function runtime(p, world, objects, hud) {
       return count;
     },
     dispose() {
+      clips.dispose();
       audio.dispose();
       dispose(effects);
     },

@@ -106,9 +106,27 @@ function checkpoint() {
 function history(from, to) {
   if (!from.length) return;
   to.push(JSON.stringify(p));
-  p = JSON.parse(from.pop());
+  const next = JSON.parse(from.pop());
+  const replaceWorld =
+    ["seed", "resolution", "flat", "quality", "woodland"].some(
+      (k) => p[k] !== next[k],
+    ) ||
+    (p.name === "Relic Run") !== (next.name === "Relic Run") ||
+    JSON.stringify(p.edits) !== JSON.stringify(next.edits);
   ui.schedule();
-  rebuild();
+  if (replaceWorld) {
+    p = next;
+    rebuild();
+  } else {
+    // Preserve references held by the terrain/renderer as long as the terrain
+    // hasn't changed. Object-only history must not regenerate the forest.
+    const edits = p.edits;
+    for (const k of Object.keys(p)) if (!Object.hasOwn(next, k)) delete p[k];
+    Object.assign(p, next, { edits });
+    ui.refresh();
+    world.lighting();
+    sync();
+  }
 }
 $("undo").onclick = () => history(past, future);
 $("redo").onclick = () => history(future, past);
@@ -304,7 +322,7 @@ $("saveSample").onclick = () =>
   download("Pixel-frame-times.json", JSON.stringify(recording, null, 2));
 let prev = performance.now();
 function frame(now) {
-  const dt = Math.min(0.08, (now - prev) / 1000);
+  const dt = Math.max(0, Math.min(0.08, (now - prev) / 1000));
   prev = now;
   const aspect = monitor.begin(now, canvas.clientWidth, canvas.clientHeight);
   if (game) game.tick(dt, aspect);
@@ -372,12 +390,18 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(async () => {
-  await loadNature(renderer);
-  nav.reset(p.eye, p.aim);
-  rebuild();
-  canvas.focus();
-  frame(performance.now());
-  $("splash").remove();
+  try {
+    await loadNature(renderer);
+    nav.reset(p.eye, p.aim);
+    rebuild();
+    canvas.focus();
+    frame(performance.now());
+    $("splash").remove();
+  } catch (err) {
+    $("splash").textContent = "Could not load the scene";
+    message(err.message);
+    console.error(err);
+  }
 });
 
 import { runtime, bindGame } from "./runtime.js";

@@ -38,7 +38,9 @@ export async function parseModel(file) {
         throw Error("Embed all glTF resources or use GLB");
       return url;
     });
-    root = (await new GLTFLoader(manager).parseAsync(bytes, "")).scene;
+    const gltf = await new GLTFLoader(manager).parseAsync(bytes, "");
+    root = gltf.scene;
+    root.animations = gltf.animations;
   }
   const box = new T.Box3().setFromObject(root);
   if (box.isEmpty()) throw Error("No visible model geometry");
