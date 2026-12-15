@@ -1,4 +1,6 @@
 import { grove } from "./grove.js";
+import { shoreline } from "./shore.js";
+import { weatherState, precipitation } from "./weather.js";
 import { film } from "./film.js";
 import { daylight } from "./daylight.js";
 import { mountains, surface } from "./nature.js";
@@ -31,7 +33,11 @@ export function buildWorld(renderer, settings) {
     time = { value: 0 },
     dir = new T.Vector3(),
     moon = new T.Vector3(),
-    sky = atmosphere(time, dir, moon);
+    climate = weatherState(settings.weather),
+    particles = precipitation(climate, time, eco),
+    sky = atmosphere(time, dir, moon, climate.cover);
+  scene.add(particles.items);
+  particles.show();
   const light = new T.DirectionalLight(),
     hemi = new T.HemisphereLight(0xc3deff, 0x857357, 1);
   const pipeline = film(renderer, settings, light, dir);
@@ -74,8 +80,9 @@ export function buildWorld(renderer, settings) {
     far: 240,
   });
   light.shadow.camera.updateProjectionMatrix();
-  let water, trees, env;
+  let water, trees, env, bank;
   function scatter() {
+    bank?.refresh();
     if (trees) dispose(trees);
     if (!flat) {
       trees = forest(land.height, seed, quality, time, settings.woodland);
@@ -109,15 +116,25 @@ export function buildWorld(renderer, settings) {
     water.rotation.x = -Math.PI / 2;
     scene.add(water);
     if (pipeline.effects) {
-      water.material.uniforms.size.value = 6;
-      water.material.fragmentShader = water.material.fragmentShader.replace(
-        "vec3 outgoingLight = albedo;",
-        "vec3 outgoingLight = albedo * vec3(.52,.94,1.01);",
-      );
+      bank = shoreline(water, land, settings, climate);
+      // Water.js mirrors the entire scene. Reuse that image for one frame
+      // on Balanced while waves continue to move at full frame rate.
+      const reflect = water.onBeforeRender;
+      let lastCamera,
+        skip = false;
+      water.onBeforeRender = function (renderer, scene, camera, ...args) {
+        if (!ultra && camera === lastCamera && skip) {
+          skip = false;
+          return;
+        }
+        skip = true;
+        lastCamera = camera;
+        reflect.call(this, renderer, scene, camera, ...args);
+      };
     }
   }
   const capture = new T.Scene();
-  let captured;
+  let captured, skyCover;
   function refreshProbe() {
     const gen = new T.PMREMGenerator(renderer);
     capture.add(sky);
@@ -130,6 +147,7 @@ export function buildWorld(renderer, settings) {
     env = next;
     gen.dispose();
     captured = settings.hour;
+    skyCover = climate.cover.value;
   }
   function lighting(preview = false) {
     const state = daylight(settings.hour),
@@ -154,14 +172,25 @@ export function buildWorld(renderer, settings) {
       scene.environmentIntensity *= 0.43;
       scene.fog.color.lerp(new T.Color(0x9b9675), day * 0.66);
     }
+    const cloud = climate.cover.value;
+    light.intensity *= 1 - 0.86 * cloud;
+    hemi.intensity *= 1 + 0.23 * cloud;
+    scene.fog.density += cloud * 0.009 + climate.snow.value * 0.014;
+    scene.fog.color.lerp(
+      new T.Color(0x97a7b4).multiplyScalar(0.11 + 0.78 * day),
+      cloud * 0.82,
+    );
     renderer.toneMappingExposure = settings.exposure * (1 + 0.34 * night);
     if (water && pipeline.effects) {
       const u = water.material.uniforms;
       u.sunDirection.value.copy(lunar ? moon : dir);
-      u.sunColor.value.copy(light.color).multiplyScalar(0.24 * night + day);
+      u.sunColor.value
+        .copy(light.color)
+        .multiplyScalar((0.24 * night + day) * (1 - 0.7 * cloud));
       u.waterColor.value.set(0x12314b).lerp(new T.Color(0x115254), day);
     }
-    if (!preview && captured !== settings.hour) refreshProbe();
+    if (!preview && (captured !== settings.hour || skyCover !== cloud))
+      refreshProbe();
   }
   lighting();
   return {
@@ -196,10 +225,16 @@ export function buildWorld(renderer, settings) {
     lighting,
     update(dt) {
       time.value += dt;
-      if (settings.cycle) {
-        settings.hour = (settings.hour + dt * 0.18) % 24;
+      const changing = climate.advance(dt, settings.weather);
+      particles.show();
+      if (settings.cycle || changing) {
+        if (settings.cycle) settings.hour = (settings.hour + dt * 0.18) % 24;
         const delta = Math.abs(settings.hour - captured);
-        lighting(Math.min(delta, 24 - delta) < 0.72);
+        lighting(
+          Math.min(delta, 24 - delta) < 0.72 &&
+            Math.abs(skyCover - climate.cover.value) < 0.34 &&
+            !(changing && climate.settled(settings.weather)),
+        );
       }
       if (water && pipeline.effects)
         water.material.uniforms.time.value = time.value * 0.51;
@@ -207,6 +242,7 @@ export function buildWorld(renderer, settings) {
     },
     dispose() {
       water?.material.uniforms?.mirrorSampler.value.renderTarget?.dispose();
+      bank?.dispose();
       pipeline.dispose();
       light.shadow.dispose();
       env.dispose();

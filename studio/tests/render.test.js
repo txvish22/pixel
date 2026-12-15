@@ -105,3 +105,42 @@ test("woodland geometry is seeded and each cell has a finite culling sphere", ()
   );
   assert.ok(p.eye[1] - land.height(p.eye[0], p.eye[2]) > 1.4);
 });
+
+import { weatherState, precipitation } from "../src/weather.js";
+import { shoreline } from "../src/shore.js";
+test("weather fades between profiles without overshoot, hidden emitters skip drawing", () => {
+  const state = weatherState("Clear"),
+    drops = precipitation(state, { value: 1 }, false);
+  drops.show();
+  assert.ok(!drops.items.children.some((o) => o.visible));
+  for (const name of ["Rain", "Snow", "Overcast", "Clear"]) {
+    assert.ok(state.advance(0.016, name));
+    assert.ok(!state.settled(name));
+    for (let i = 0; i < 300; i++) state.advance(1 / 60, name);
+    assert.ok(state.settled(name));
+    drops.show();
+    assert.equal(drops.items.children[0].visible, name === "Snow");
+    assert.equal(drops.items.children[1].visible, name === "Rain");
+  }
+  const p = template("Blank");
+  p.weather = "Stormy";
+  assert.throws(() => decode(JSON.stringify(p)));
+});
+test("shoreline depth follows edits on the same terrain grid", () => {
+  const p = template("Silvermere");
+  p.resolution = 160;
+  const land = terrain(p),
+    material = {
+      uniforms: { size: {} },
+      fragmentShader: "vec3 outgoingLight = albedo;",
+    };
+  const bank = shoreline({ material }, land, p, weatherState("Clear"));
+  const pixels = material.uniforms.bed.value.image.data;
+  const i = 80 * 161 + 80,
+    before = pixels[i];
+  p.edits.push({ ...brush, mode: "Raise", power: 5 });
+  land.rebuild(true);
+  bank.refresh();
+  assert.ok(pixels[i] < before);
+  bank.dispose();
+});

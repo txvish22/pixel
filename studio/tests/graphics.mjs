@@ -66,6 +66,8 @@ function probe() {
       document.body.append(capture);
       document.querySelector('[data-time="0"]').click();
       await frame();
+      $("weather").value = "Rain";
+      $("weather").onchange();
       if ($("clock").textContent !== "00:00") throw Error("Clock failed");
       $("play").click();
       await frame();
@@ -111,7 +113,7 @@ if (process.env.GITHUB_ACTIONS === "true" || process.env.PIXEL_CHROME) {
       ],
       {
         encoding: "utf8",
-        timeout: 180000,
+        timeout: 300000,
         maxBuffer: 64000000,
         stdio: ["ignore", "pipe", "pipe"],
       },

@@ -1,3 +1,4 @@
+import { lakeside } from "./lakeside.js";
 import { broadleaf, windfall, bracken } from "./botany.js";
 import { plant, surface } from "./nature.js";
 import * as T from "three";
@@ -5,6 +6,9 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { foliage } from "./forest.js";
 export const kinds = [
+  "Lodge",
+  "Pier",
+  "Mooring",
   "Beech",
   "Aspen",
   "Windfall",
@@ -72,6 +76,11 @@ export function generate(kind, time) {
   const blade = (type, x = 0, y = 0, z = 0, s = 1) =>
     add(foliage(type).scale(s, s, s), "leaf", x, y, z);
   switch (kind) {
+    case "Lodge":
+    case "Pier":
+    case "Mooring":
+      lakeside(kind, { add, block, tube, steel, wood, glow });
+      break;
     case "Fern":
     case "Pine":
     case "Grass":
@@ -315,7 +324,8 @@ export function generate(kind, time) {
         c === gold ? 0.82 : c === steel ? 0.68 : c === glass ? 0.47 : 0.02,
       transparent: c === glass && kind === "Pavilion",
       opacity: 0.27,
-      emissive: c === glow ? glow : 0,
+      emissive: c === glow ? (kind === "Lodge" ? 0xff9a42 : glow) : 0,
+      emissiveIntensity: kind === "Lodge" ? 1.7 : 1,
     });
     if (c === wood || c === 0xbb9273 || c === 0xa67c5b)
       surface(m, "brown_planks_03");

@@ -1,3 +1,3 @@
-Fern Hollow opens on a woodland trail. Walk toward the lake using Play and WASD. Add Beech, Aspen, Bracken and Windfall from Assets. Adjust Light shafts under Colour & light to change shadowed scattering in Balanced and Ultra. Includes the HDR, terrain, physics and pause fixes from 0.7.1.
+The startup camera now uses the saved Fern Hollow composition. The trail leads to a walkable pier and two lakeside lodges. Set Weather to Clear, Overcast, Rain or Snow and use the terrain brush to move the shoreline. Balanced refreshes the planar reflection on alternate frames. Water depth comes from the edited terrain.
 
 Extract Pixel-Windows-x64.zip and run Pixel.exe, or extract Pixel-Web.zip and open index.html. Both run offline with WebGL 2. Windows builds are unsigned.

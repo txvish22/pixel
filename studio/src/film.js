@@ -87,7 +87,7 @@ void main(){
   #if STEPS > 0
   vec3 viewRay=mat3(eyeWorld)*p;
   float facing=max(0.,dot(normalize(viewRay),sun));
-  float phase=.15+.85*pow(facing,5.);
+  float phase=.14+.86*pow(facing,5.);
   if(shafts>0.&&density>0.)rgb+=lightTint*sunPower*phase*density*shaftsLit(viewRay)*shafts;
   #endif
   rgb+=texture2D(glow,st).rgb*bloom;

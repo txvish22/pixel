@@ -1,3 +1,4 @@
+import { weatherTypes } from "./weather.js";
 const grading = {
   shafts: 0.12,
   bloom: 0.16,
@@ -17,6 +18,7 @@ export function fresh() {
     resolution: 320,
     hour: 15.8,
     cycle: false,
+    weather: "Clear",
     exposure: 1.03,
     fog: 0.0061,
     speed: 12,
@@ -61,6 +63,8 @@ export function decode(text) {
     )
       throw Error("Invalid " + k);
   }
+  p.weather ??= "Clear";
+  if (!weatherTypes.includes(p.weather)) throw Error("Invalid weather");
   p.gravity ??= 15;
   p.controller ??= "First person";
   p.layout ??= "WASD";

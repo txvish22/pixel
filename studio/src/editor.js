@@ -55,6 +55,7 @@ const ui = workspace({
 });
 const fields = [
   "quality",
+  "weather",
   "seed",
   "resolution",
   "hour",
@@ -115,7 +116,7 @@ for (const k of fields)
     const v =
       k === "cycle"
         ? $(k).checked
-        : k === "quality"
+        : k === "quality" || k === "weather"
           ? $(k).value
           : Number($(k).value);
     if (typeof v === "number" && !Number.isFinite(v)) return;
@@ -327,6 +328,7 @@ function frame(now) {
 }
 requestAnimationFrame(async () => {
   await loadNature();
+  nav.reset(p.eye, p.aim);
   rebuild();
   canvas.focus();
   frame(performance.now());

@@ -31,3 +31,5 @@ Performance samples frame intervals and the latest frame's renderer counters acr
 ## Fern Hollow
 
 The forest template uses a seeded understory and tall hardwoods around an undulating trail. Use Light shafts on Balanced or Ultra to integrate sunlight through the local shadow map. This samples a 36-unit segment with 20 or 40 steps. Eco skips the ray march. The shadow camera follows the active view. Canopy cards use an alpha-tested twig atlas generated at startup. Wind affects the visible foliage while its shadow remains at rest. Generated woodland is a visual layer. Use the four corresponding assets to place editable objects.
+
+Choose Weather under Environment. Cloud, haze, sunlight and precipitation fade to the selected state. Rain disturbs the lake surface. Snow and rain are camera-local particles without accumulation, roof collision or wetness simulation. A one-channel elevation map drives shallows and foam. The water surface has no buoyancy solver. Balanced updates reflections every other frame. Ultra updates them each frame. The lodges are exterior props with approximate colliders.

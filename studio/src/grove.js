@@ -75,6 +75,8 @@ export function grove(height, seed, time, quality) {
     const x = rnd() * 84 - 42,
       z = rnd() * 67 - 4;
     if (z > 14 && Math.abs(x - trail(z)) < 2.8) continue;
+    if (Math.hypot(x + 7.1, z - 11.8) < 5 || Math.hypot(x - 13, z - 6) < 5)
+      continue;
     if (
       Math.hypot(x - 4, z - 26) < 4.5 ||
       positions.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 6.2)

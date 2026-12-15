@@ -39,8 +39,8 @@ export function template(name) {
       fov: 59,
     });
     const ground = glenHeight(p.seed, field(p.seed));
-    p.eye = [0, ground(0, 34) + 1.55, 34];
-    p.aim = [-0.6, ground(0, 34) + 2.44, 23];
+    p.eye = [0, ground(0, 34) + 1.46, 34];
+    p.aim = [-0.6, ground(0, 34) + 1.64, 23];
     const spawn = put("Fern", 0, ground(0, 34), 34, 0, 0.14);
     spawn.action = "Spawn";
     spawn.name = "Trailhead";
@@ -51,8 +51,8 @@ export function template(name) {
       ["Aspen", 3.25, 28, 110, 0.86],
       ["Beech", -6.7, 25, 225, 0.89],
       ["Aspen", 4.65, 22, 165, 1],
-      ["Windfall", -2.25, 28.6, -8, 0.91],
-      ["Rock", 0.85, 31, 10, 0.86],
+      ["Windfall", -3.48, 28.6, -8, 0.91],
+      ["Rock", 1.45, 31, 10, 0.86],
       ["Rock", -1.54, 28.34, 13, 0.75],
       ["Rock", 2.3, 30, 34, 0.34],
       ["Bracken", -2.05, 30.9, 40, 0.94],
@@ -73,6 +73,17 @@ export function template(name) {
         e.physics = body("Static");
       }
       if (kind === "Rock") e.physics = body("Static");
+    }
+    for (const [x, y, z, a, s] of [
+      [-7.1, 1.3, 11.8, 24, 0.85],
+      [13, 1.42, 6, -36, 0.72],
+    ]) {
+      put("Lodge", x, y, z, a, s).physics = body("Static");
+    }
+    for (const z of [13.3, 5.3]) {
+      put("Pier", 0, 0.66, z).physics = body("Static");
+      for (const x of [-1.16, 1.16])
+        for (const dz of [-3.72, 0, 3.72]) put("Mooring", x, 0.78, z + dz);
     }
     const rnd = random(4815);
     for (let j = 0; j < 16; j++) {

@@ -1,16 +1,21 @@
 import * as T from "three";
-export function atmosphere(time, sun, moon) {
+export function atmosphere(time, sun, moon, cover) {
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { moon: { value: moon }, sun: { value: sun }, clock: time },
+    uniforms: {
+      moon: { value: moon },
+      sun: { value: sun },
+      clock: time,
+      cover,
+    },
     vertexShader: `
  varying vec3 d;
  void main(){d=position;gl_Position=(projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.)).xyww;}`,
     fragmentShader: `
  varying vec3 d;
  uniform vec3 sun,moon;
- uniform float clock;
+ uniform float clock,cover;
  float hash(vec2 p){vec3 p3=fract(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){
@@ -35,6 +40,13 @@ export function atmosphere(time, sun, moon) {
  vec2 p=v.xz/(h+.035)*1.9+clock*.008;
  float cloud=.57*noise(p)+.26*noise(p*2.1)+.12*noise(p*4.7)+.05*noise(p*9.8);
  sky=mix(sky,mix(vec3(.43,.49,.58),vec3(1.41,1.29,1.14),smoothstep(.48,.79,cloud))*day*(1.+mu*mu)+night*vec3(.037,.058,.106)*(.45+.55*cloud),smoothstep(.52,.72,cloud)*smoothstep(.0,.16,h)*(.85-night*.44));
+ // Directional blue scattering and a narrow forward aerosol lobe.
+ float viewAir=1./(.13+max(v.y,0.));
+ float rayleigh=.05968*(1.+mu*mu);
+ float mie=.07958*(1.-.76*.76)/pow(1.+.76*.76-1.52*mu,1.5);
+ sky+=day*(1.-exp(-.17*viewAir))*(rayleigh*vec3(.21,.44,1.04)+mie*vec3(1.,.75,.45)*.54);
+ vec3 blanket=mix(vec3(.018,.028,.048),vec3(.39,.46,.54),day)*(.43+.85*cloud);
+ sky=mix(sky,blanket,cover*smoothstep(.04,.43,cloud+.25*cover));
  gl_FragColor=vec4(sky,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
