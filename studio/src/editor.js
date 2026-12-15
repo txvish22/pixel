@@ -286,7 +286,8 @@ function frame(now) {
     nav.tick(dt, p);
     ui.tick();
   }
-  world.update(dt);
+  if (!game?.paused) world.update(dt);
+  if (game) $("pause").textContent = game.paused ? "Resume" : "Pause";
   world.render(game?.camera ?? nav.camera);
   if (p.cycle) {
     $("hour").value = p.hour;
@@ -338,19 +339,27 @@ function stop() {
   releaseGame();
   game = null;
   document.body.classList.remove("playing");
+  $("pause").hidden = true;
   $("play").textContent = "Play";
   $("hint").textContent = editorHint;
   p.hour = initialHour;
   world.lighting();
+  sync();
   ui.refresh();
   nav.keys.clear();
   canvas.focus();
   message("Returned to editor");
 }
+$("pause").onclick = () => {
+  game?.pause();
+  canvas.focus();
+};
 $("play").onclick = () => {
   if (game) return stop();
   if (!ui.ready) return message("Models are still loading");
   initialHour = p.hour;
+  $("pause").hidden = false;
+  $("pause").textContent = "Pause";
   $("mode").value = "Off";
   $("mode").onchange();
   ui.suspend();
@@ -362,7 +371,7 @@ $("play").onclick = () => {
   $("play").textContent = "■ Stop";
   $("hint").textContent =
     (p.layout === "Arrows" ? "Arrows" : "WASD") +
-    " move · Drag to look · Space jump · E interact · V view · B physics · R restart · Esc stop";
+    " move · Drag to look · Space jump · E interact · V view · B physics · R restart · P pause · Esc stop";
   canvas.focus();
 };
 $("export").onclick = () => download(p.name + "-game.html", gamePage(p));

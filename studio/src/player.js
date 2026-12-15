@@ -24,7 +24,7 @@ async function start() {
     const dt = Math.max(0, Math.min(0.08, (t - last) / 1000));
     last = t;
     game.tick(dt, monitor.begin(t, innerWidth, innerHeight));
-    world.update(dt);
+    if (!game.paused) world.update(dt);
     world.render(game.camera);
     monitor.end(t);
     requestAnimationFrame(frame);

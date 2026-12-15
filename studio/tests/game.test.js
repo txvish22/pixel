@@ -58,3 +58,49 @@ test("export data cannot terminate the project script", () => {
     p,
   );
 });
+
+import { sound } from "../src/sound.js";
+test("stopping during a pending audio unlock handles the rejected promise and closes once", async () => {
+  const previous = globalThis.AudioContext;
+  let reject,
+    closed = 0;
+  globalThis.AudioContext = class {
+    state = "suspended";
+    resume() {
+      return new Promise((_, r) => (reject = r));
+    }
+    async close() {
+      closed++;
+      this.state = "closed";
+      reject(Error("closed"));
+    }
+  };
+  try {
+    const a = sound();
+    a.enable();
+    a.dispose();
+    a.dispose();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(closed, 1);
+  } finally {
+    globalThis.AudioContext = previous;
+  }
+});
+test("pause freezes player, triggers and movement until resumed", () => {
+  const { game, hud } = start(template("Relic Run"));
+  game.key("KeyW", true);
+  game.tick(0.05, 1);
+  const pos = game.sim.player.position.clone();
+  game.pause();
+  game.look(700, 80);
+  game.key("KeyV", true);
+  for (let i = 0; i < 120; i++) game.tick(1 / 60, 1);
+  assert.deepEqual(game.sim.player.position, pos);
+  assert.match(hud.textContent, /Paused/);
+  assert.equal(game.keys.size, 0);
+  game.key("KeyP", true);
+  assert.ok(!game.paused);
+  game.tick(0.05, 1);
+  assert.notDeepEqual(game.sim.player.position, pos);
+  game.dispose();
+});

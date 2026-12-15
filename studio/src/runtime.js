@@ -83,12 +83,22 @@ export function runtime(p, world, objects, hud) {
     banner = "",
     until = 0;
   const keys = new Set();
+  let paused = false,
+    savedHud = "";
+  function pause() {
+    paused = !paused;
+    keys.clear();
+    audio.pause(paused);
+    if (paused) savedHud = hud.textContent;
+    hud.textContent = paused ? "Paused  ·  P to resume" : savedHud;
+  }
   function key(code, down) {
     if (!down) {
       keys.delete(code);
       return;
     }
-    if (keys.has(code)) return;
+    if (code === "KeyP") return pause();
+    if (paused || keys.has(code)) return;
     keys.add(code);
     if (code === "KeyV") third = !third;
     if (code === "KeyB") debug.visible = !debug.visible;
@@ -105,10 +115,14 @@ export function runtime(p, world, objects, hud) {
     }
   }
   function look(dx, dy) {
+    if (paused) return;
     yaw -= dx * 0.003;
     pitch = clamp(pitch - dy * 0.003, -1.4, 1.4);
   }
   function tick(dt, aspect) {
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    if (paused) return;
     time += dt;
     const forward = p.layout === "Arrows" ? "ArrowUp" : "KeyW",
       back = p.layout === "Arrows" ? "ArrowDown" : "KeyS",
@@ -128,8 +142,7 @@ export function runtime(p, world, objects, hud) {
     avatar.position.copy(pos);
     avatar.position.y += 0.43;
     avatar.visible = third;
-    camera.aspect = aspect;
-    camera.updateProjectionMatrix();
+
     camera.rotation.set(pitch, yaw, 0, "YXZ");
     camera.position.copy(pos);
     camera.position.y += 1.16;
@@ -191,6 +204,10 @@ export function runtime(p, world, objects, hud) {
     camera,
     keys,
     sim,
+    pause,
+    get paused() {
+      return paused;
+    },
     enable: audio.enable,
     get count() {
       return count;

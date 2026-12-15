@@ -1,12 +1,22 @@
 export function sound() {
-  let audio;
+  let audio,
+    retired = false,
+    paused = false;
+  function request(method) {
+    const ctx = audio;
+    if (!ctx || ctx.state === "closed") return;
+    ctx[method]().catch((err) => {
+      // A pending autoplay request rejects if Stop closes the context first.
+      if (!retired) console.warn("Audio " + method + " failed", err);
+    });
+  }
   function enable() {
-    if (!globalThis.AudioContext) return;
+    if (retired || paused || !globalThis.AudioContext) return;
     audio ??= new AudioContext();
-    if (audio.state === "suspended") audio.resume();
+    if (audio.state === "suspended") request("resume");
   }
   function note(point, cam, hz) {
-    if (!audio) return;
+    if (!audio || paused || retired) return;
     const o = audio.createOscillator(),
       g = audio.createGain(),
       pan = audio.createPanner(),
@@ -24,5 +34,19 @@ export function sound() {
     o.start();
     o.stop(at + 0.66);
   }
-  return { enable, note, dispose: () => audio?.close() };
+  return {
+    enable,
+    note,
+    pause(value) {
+      paused = value;
+      if (value) request("suspend");
+      else enable();
+    },
+    dispose() {
+      if (!retired) {
+        retired = true;
+        request("close");
+      }
+    },
+  };
 }

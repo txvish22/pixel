@@ -61,6 +61,10 @@ function probe() {
       await frame();
       if (!document.body.classList.contains("playing"))
         throw Error("Play failed");
+      $("pause").click();
+      await frame();
+      if ($("pause").textContent !== "Resume") throw Error("Pause failed");
+      $("pause").click();
       check();
       $("play").click();
       $("quality").value = "Eco";

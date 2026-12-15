@@ -10,7 +10,7 @@ The editor keeps a project data model and builds a separate Three.js hierarchy. 
 
 ## Runtime and export
 
-Use New → Relic Run, then Play. Move through the three rings. Drag to look, use WASD to move and Space to jump. Press E beside the first obelisk. V switches cameras, B shows object colliders and R resets player progress. Stop or Escape restores the authored scene. Export game writes one standalone browser HTML file. It bundles the player, notices, logic, renderer and project data. Click in the player to enable sound.
+Use New → Relic Run, then Play. Move through the three rings. Drag to look, use WASD to move and Space to jump. Press E beside the first obelisk. P pauses or resumes, V switches cameras, B shows object colliders and R resets player progress. Stop or Escape restores the authored scene. Export game writes one standalone browser HTML file. It bundles the player, notices, logic, renderer and project data. Click in the player to enable sound.
 
 Select an object to add a static or dynamic body, change its mass, surface response, damping or pin constraint. Collider bounds are axis-aligned at startup. Moving rigid bodies use those shapes during simulation. Avoid nesting simulated bodies or applying animation to dynamic bodies. The player is two fixed-rotation spheres. Terrain uses a heightfield or a flat plane. Generated foliage and unconfigured props are scenery. Choose Gameplay to assign a spawn marker, collectible, proximity message or interactable switch. The first spawn marker sets the starting location. Only the proximity or interaction radius decides these events. Spin, float and particle effects are runtime components. Select empty space to change the control scheme, initial camera and gravity.
 
